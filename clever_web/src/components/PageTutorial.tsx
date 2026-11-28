@@ -20,7 +20,6 @@ const TUTORIALS: Record<TutorialPage, { label: string; steps: TutorialStep[] }> 
   learn: { label: 'Aprender', steps: [
     { title: 'Tu curso', text: 'Aquí ves tu avance, el tema en curso y el botón para continuar donde te quedaste.', target: '[data-tour="learn-hero"]' },
     { title: 'Tu mapa de lecciones', text: 'Avanza lección por lección. La siguiente siempre está resaltada.', target: '[data-tour="learn-map"]' },
-    { title: 'Personaliza la experiencia', text: 'Ajusta tu forma de aprender cuando quieras.', target: '[data-tour="learn-style"]' },
     { title: 'Tema por tema', text: 'En la columna de la derecha ves cuánto llevas de cada tema del curso.', target: null },
   ] },
   homeGuest: { label: 'Inicio', steps: [
