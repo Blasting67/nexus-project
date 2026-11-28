@@ -7,10 +7,8 @@ import { LESSON_DIAGRAMS } from './LessonDiagrams'
 
 interface LessonViewProps {
   lesson: CourseLessonEntry
-  learningStyle?: string
   isDone: boolean
   onOpenPath: () => void
-  onOpenStyle: () => void
   footer: React.ReactNode
 }
 
@@ -74,21 +72,19 @@ const TermText: React.FC<{ term: string; text: string }> = ({ term, text }) => (
   </p>
 )
 
-export const LessonView: React.FC<LessonViewProps> = ({ lesson, learningStyle, isDone, onOpenPath, onOpenStyle, footer }) => {
+export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPath, footer }) => {
   const { detail, failed } = useLessonDetail(lesson.id)
   const topic = COURSE_TOPICS[lesson.topicIndex]
   const diagram = LESSON_DIAGRAMS[lesson.id]
-  const practiceFirst = learningStyle === 'Quiero aprender haciendo'
-  const examplesFirst = learningStyle === 'Explícamelo fácil'
 
   const available: SectionId[] = detail
     ? (
         [
           'intro',
-          ...(practiceFirst ? (['activities'] as SectionId[]) : []),
-          ...(examplesFirst ? (['examples', 'content'] as SectionId[]) : (['content', 'examples'] as SectionId[])),
+          'content',
+          'examples',
           'support',
-          ...(practiceFirst ? [] : (['activities'] as SectionId[])),
+          'activities',
           'summary',
         ] as SectionId[]
       ).filter((id) => {
@@ -370,16 +366,6 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, learningStyle, i
               ))}
             </div>
           </div>
-          <button type="button" onClick={onOpenStyle} className="note-card note-link group flex w-full items-center gap-4 p-5 text-left">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--rule)] text-[var(--ink)]">
-              <i className="fa-solid fa-sliders"></i>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm text-[var(--text-muted)]">Tu forma de aprender</span>
-              <span className="note-display block text-base font-bold text-[var(--text)]">{learningStyle || 'Elegir estilo'}</span>
-            </span>
-            <i className="fa-solid fa-arrow-right text-sm text-[var(--text-dim)] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[var(--ink)]"></i>
-          </button>
         </aside>
       </div>
     </div>

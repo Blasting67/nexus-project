@@ -30,22 +30,9 @@ const LESSONS = COURSE_LESSONS.map((lesson) => ({
   code: lesson.id,
 }))
 
-const QUESTIONS = [
-  { title: '¿Qué es una stablecoin?', answers: ['Una criptomoneda diseñada para mantener un valor estable', 'Una moneda que siempre sube', 'Una acción de una empresa'] },
-  { title: '¿Has utilizado alguna vez una plataforma de trading?', answers: ['Sí, varias veces', 'La he explorado, pero no operado', 'Todavía no'] },
-  { title: '¿Has visto una vela japonesa?', answers: ['Sí, y sé qué muestra', 'La he visto, pero no la entiendo aún', 'No, todavía no'] },
-]
-
-const STYLES = [
-  { icon: 'fa-solid fa-seedling', title: 'Explícamelo fácil', text: 'Ejemplos cotidianos y palabras sencillas.' },
-  { icon: 'fa-solid fa-book-open', title: 'Quiero aprender en detalle', text: 'Conceptos y términos de los mercados.' },
-  { icon: 'fa-solid fa-wand-magic-sparkles', title: 'Quiero aprender haciendo', text: 'Gráficas y ejercicios prácticos.' },
-  { icon: 'fa-solid fa-forward', title: 'Ya tengo experiencia', text: 'Avanza y repasa solo lo que necesitas.' },
-]
-
 const SURVEY_NEXT_STEPS = ['Repasarlo', 'Aplicarlo en un ejemplo', 'Continuar con el siguiente tema']
 
-type View = 'path' | 'style' | 'diagnostic' | 'result' | 'lesson'
+type View = 'path' | 'lesson'
 type LessonStatus = TrailLessonStatus
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -84,20 +71,6 @@ const ProgressSeal: React.FC<{ done: number; total: number }> = ({ done, total }
     </div>
   )
 }
-
-const FlowShell: React.FC<{ onBack: () => void; children: React.ReactNode }> = ({ onBack, children }) => (
-  <div className="note-home mx-auto max-w-3xl py-6">
-    <style>{NOTE_STYLES}</style>
-    <button type="button" onClick={onBack} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--ink)]">
-      <i className="fa-solid fa-arrow-left text-xs"></i>
-      Volver al camino
-    </button>
-    <section className="note-paper relative isolate overflow-hidden rounded-[28px] p-7 sm:p-10">
-      <SmallRosette className="pointer-events-none absolute -right-14 -top-14 -z-10 h-56 w-56 opacity-50" />
-      {children}
-    </section>
-  </div>
-)
 
 const TopicDoneModal: React.FC<{ topicIndex: number; onClose: () => void }> = ({ topicIndex, onClose }) => {
   const topic = COURSE_TOPICS[topicIndex]
@@ -140,9 +113,6 @@ export const LearnPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [isGuestGateOpen, setIsGuestGateOpen] = useState(isGuest)
-  const [learningStyle, setLearningStyle] = useState(user.learningStyle || '')
-  const [question, setQuestion] = useState(0)
-  const [answers, setAnswers] = useState<number[]>([])
   const [finishedTopic, setFinishedTopic] = useState<number | null>(null)
   const [surveyClarity, setSurveyClarity] = useState<number | null>(null)
   const [surveyNextStep, setSurveyNextStep] = useState('')
@@ -150,16 +120,7 @@ export const LearnPage: React.FC = () => {
   const requestedView = searchParams.get('view')
   const requestedLesson = Number.parseInt(searchParams.get('nivel') || '1', 10)
   const lesson = Number.isFinite(requestedLesson) ? Math.min(Math.max(requestedLesson - 1, 0), LESSONS.length - 1) : 0
-  const view: View =
-    requestedView === 'lesson' && !isGuest
-      ? 'lesson'
-      : requestedView === 'diagnostic' || requestedView === 'style'
-        ? requestedView
-        : requestedView === 'result' && answers.length === QUESTIONS.length
-          ? 'result'
-          : requestedView === 'result'
-            ? 'diagnostic'
-            : 'path'
+  const view: View = requestedView === 'lesson' && !isGuest ? 'lesson' : 'path'
 
   const goTo = (next: View, options: { lessonIndex?: number; replace?: boolean } = {}) => {
     const params: Record<string, string> = {}
@@ -231,168 +192,6 @@ export const LearnPage: React.FC = () => {
       },
     })
     completeCurrentLesson()
-  }
-
-  const beginDiagnostic = () => {
-    setQuestion(0)
-    setAnswers([])
-    goTo('diagnostic')
-  }
-
-  const selectAnswer = (choice: number) =>
-    setAnswers((previous) => {
-      const updated = [...previous]
-      updated[question] = choice
-      return updated
-    })
-
-  const advanceDiagnostic = () => {
-    if (answers[question] === undefined) {
-      showToast('Elige una respuesta para continuar.', 'info')
-      return
-    }
-    if (question < QUESTIONS.length - 1) setQuestion((previous) => previous + 1)
-    else goTo('result')
-  }
-
-  const openStyle = () => {
-    setLearningStyle(user.learningStyle || '')
-    goTo('style')
-  }
-
-  const saveLearningStyle = () => {
-    if (!learningStyle) {
-      showToast('Selecciona una forma de aprender.', 'info')
-      return
-    }
-    updateUserProfile({ learningStyle })
-    showToast('Tu forma de aprender quedó actualizada.', 'success')
-    openPath(true)
-  }
-
-  if (view === 'style') {
-    return (
-      <FlowShell onBack={() => openPath()}>
-        <h1 className="note-display text-4xl font-black leading-tight text-[var(--text)] sm:text-5xl">¿Cómo quieres aprender?</h1>
-        <p className="mt-3 text-lg text-[var(--text-muted)]">Escoge lo que se sienta mejor para ti. Puedes cambiarlo después.</p>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          {STYLES.map((style) => {
-            const isSelected = learningStyle === style.title
-            return (
-              <button
-                key={style.title}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setLearningStyle(style.title)}
-                className={`flex items-start gap-4 rounded-2xl border-[1.5px] p-5 text-left transition-colors ${
-                  isSelected ? 'border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_8%,var(--surface))]' : 'border-[var(--border)] bg-[var(--surface)] hover:border-[color-mix(in_srgb,var(--ink)_45%,var(--border))]'
-                }`}
-              >
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${isSelected ? 'bg-[var(--ink)] text-[var(--bg)]' : 'border border-[var(--rule)] text-[var(--ink)]'}`}>
-                  <i className={style.icon}></i>
-                </span>
-                <span>
-                  <span className="note-display block text-lg font-bold text-[var(--text)]">{style.title}</span>
-                  <span className="mt-1 block text-[15px] text-[var(--text-muted)]">{style.text}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-6">
-          <span className="text-[15px] text-[var(--text-muted)]">
-            {user.learningStyle ? `Estilo actual: ${user.learningStyle}` : 'Tu camino se adaptará a tu preferencia.'}
-          </span>
-          <button type="button" onClick={saveLearningStyle} className="note-btn note-btn-ink">
-            Guardar preferencia
-            <i className="fa-solid fa-arrow-right text-sm"></i>
-          </button>
-        </div>
-      </FlowShell>
-    )
-  }
-
-  if (view === 'diagnostic') {
-    const current = QUESTIONS[question]
-    return (
-      <FlowShell onBack={() => openPath()}>
-        <div className="flex items-center gap-4">
-          <div className="grid flex-1 grid-cols-3 gap-1.5" aria-hidden="true">
-            {QUESTIONS.map((item, index) => (
-              <span key={item.title} className={`h-2 rounded-full ${index <= question ? 'bg-[var(--ink)]' : 'bg-[var(--paper-2)]'}`}></span>
-            ))}
-          </div>
-          <span className="note-num text-sm font-medium text-[var(--text-muted)]">
-            {question + 1} de {QUESTIONS.length}
-          </span>
-        </div>
-        <h1 className="note-display mt-8 text-4xl font-black leading-tight text-[var(--text)] sm:text-5xl">Descubramos qué sabes</h1>
-        <p className="mt-3 text-lg text-[var(--text-muted)]">No hay respuestas malas. Esto nos ayuda a sugerirte por dónde empezar.</p>
-        <h2 className="note-display mt-8 text-2xl font-extrabold text-[var(--text)]">{current.title}</h2>
-        <div className="mt-5 grid gap-3">
-          {current.answers.map((answer, index) => {
-            const isSelected = answers[question] === index
-            return (
-              <button
-                key={answer}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => selectAnswer(index)}
-                className={`flex items-center gap-4 rounded-2xl border-[1.5px] p-4 text-left transition-colors ${
-                  isSelected ? 'border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_8%,var(--surface))]' : 'border-[var(--border)] bg-[var(--surface)] hover:border-[color-mix(in_srgb,var(--ink)_45%,var(--border))]'
-                }`}
-              >
-                <span className={`note-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${isSelected ? 'bg-[var(--ink)] text-[var(--bg)]' : 'border border-[var(--rule)] text-[var(--ink)]'}`}>
-                  {String.fromCharCode(65 + index)}
-                </span>
-                <span className="text-base font-medium text-[var(--text)]">{answer}</span>
-              </button>
-            )
-          })}
-        </div>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-6">
-          <span className="text-[15px] text-[var(--text-muted)]">Responde con tranquilidad.</span>
-          <button type="button" onClick={advanceDiagnostic} className="note-btn note-btn-ink">
-            {question === QUESTIONS.length - 1 ? 'Ver mi recomendación' : 'Continuar'}
-            <i className="fa-solid fa-arrow-right text-sm"></i>
-          </button>
-        </div>
-      </FlowShell>
-    )
-  }
-
-  if (view === 'result') {
-    const isExperienced = answers[0] === 0 && answers[1] === 0
-    const recommended = isExperienced ? Math.min(4, totalLessons - 1) : 0
-    return (
-      <FlowShell onBack={() => openPath()}>
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ink)] text-xl text-[var(--bg)]">
-          <i className="fa-solid fa-compass"></i>
-        </span>
-        <h1 className="note-display mt-6 text-4xl font-black leading-tight text-[var(--text)] sm:text-5xl">Tu punto de partida</h1>
-        <p className="note-display mt-2 text-2xl font-bold text-[var(--ink)]">{isExperienced ? 'Principiante con experiencia' : 'Principiante'}</p>
-        <p className="mt-3 text-lg leading-relaxed text-[var(--text-muted)]">
-          Te recomendamos avanzar a tu ritmo, construyendo una base clara antes de explorar nuevas herramientas.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-[1.5px] border-[var(--ink)] bg-[var(--surface)] p-5">
-          <div>
-            <span className="note-num text-sm text-[var(--text-muted)]">
-              Lección {COURSE_LESSONS[recommended].id} &middot; Tema {COURSE_LESSONS[recommended].topicNumber}
-            </span>
-            <strong className="note-display mt-1 block text-xl font-extrabold text-[var(--text)]">{LESSONS[recommended].title}</strong>
-          </div>
-          <span className="rounded-full bg-[var(--ink)] px-3 py-1 text-sm font-semibold text-[var(--bg)]">Recomendado</span>
-        </div>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-6">
-          <span className="text-[15px] text-[var(--text-muted)]">Puedes recorrer el camino en el orden que prefieras.</span>
-          <button type="button" onClick={() => openLesson(recommended)} className="note-btn note-btn-ink">
-            Ir a mi lección
-            <i className="fa-solid fa-arrow-right text-sm"></i>
-          </button>
-        </div>
-        {isGuest && isGuestGateOpen && <GuestSignupGate onClose={() => setIsGuestGateOpen(false)} />}
-      </FlowShell>
-    )
   }
 
   if (view === 'lesson') {
@@ -477,7 +276,7 @@ export const LearnPage: React.FC = () => {
     return (
       <>
         <style>{NOTE_STYLES}</style>
-        <LessonView key={current.id} lesson={current} learningStyle={user.learningStyle} isDone={isLessonDone} onOpenPath={() => openPath()} onOpenStyle={openStyle} footer={survey} />
+        <LessonView key={current.id} lesson={current} isDone={isLessonDone} onOpenPath={() => openPath()} footer={survey} />
       </>
     )
   }
@@ -508,13 +307,6 @@ export const LearnPage: React.FC = () => {
               <button type="button" onClick={() => openLesson(resumeIndex)} className="note-btn note-btn-ink">
                 {isCourseDone ? 'Repasar el camino' : completedSet.size ? 'Continuar aprendizaje' : 'Empezar el camino'}
                 <i className="fa-solid fa-arrow-right text-sm"></i>
-              </button>
-              <button type="button" onClick={beginDiagnostic} className="note-btn note-btn-line">
-                Descubrir mi nivel
-              </button>
-              <button type="button" data-tour="learn-style" onClick={openStyle} className="note-btn note-btn-line">
-                <i className="fa-solid fa-sliders text-sm"></i>
-                {user.learningStyle || '¿Cómo quieres aprender?'}
               </button>
             </div>
           </div>
