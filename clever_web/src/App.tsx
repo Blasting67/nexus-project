@@ -3,10 +3,8 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Navbar } from './components/Navbar'
 import { PageTutorial } from './components/PageTutorial'
 import { ToastContainer, type ToastData } from './components/Toast'
-import { LockedSection } from './components/LockedSection'
 import { PlatformProvider, usePlatform } from './context/PlatformContext'
 import { AboutPage } from './pages/AboutPage'
-import { AnalysisPreview } from './components/analysis/AnalysisPreview'
 import { CustomizationPage } from './pages/CustomizationPage'
 import { DiagnosticPage } from './pages/DiagnosticPage'
 import { HomePage } from './pages/HomePage'
@@ -19,11 +17,15 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ResultPage } from './pages/ResultPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TermsPage } from './pages/TermsPage'
+import { AnalysisPage } from './pages/AnalysisPage'
+import { StockAnalysisPage } from './pages/StockAnalysisPage'
+import { CryptoAnalysisPage } from './pages/CryptoAnalysisPage'
+import { PersonalFinancePage } from './pages/PersonalFinancePage'
 import { loadMemberPage } from './components/about/preload'
 import { TOTAL_LESSONS, TOTAL_TOPICS } from './data/course'
 import { useProfileCustomization } from './services/profileCustomizationService'
 
-const REMOVED_PATHS = ['/experiencias', '/misiones', '/mentor', '/logros', '/ranking', '/comunidad', '/explorar', '/simulador', '/exchange', '/trade/:id', '/portfolio', '/history', '/analisis/acciones', '/analisis/criptos', '/analisis/*']
+const REMOVED_PATHS = ['/experiencias', '/misiones', '/mentor', '/logros', '/ranking', '/comunidad', '/explorar', '/simulador', '/exchange', '/trade/:id', '/portfolio', '/history']
 
 const MemberPage = lazy(() => loadMemberPage().then((m) => ({ default: m.MemberPage })))
 
@@ -49,18 +51,10 @@ const MainAppContent: React.FC = () => {
               </Suspense>
             }
           />
-          <Route
-            path="/analisis"
-            element={
-              <LockedSection
-                heading="Análisis Técnico"
-                title="Sigue aprendiendo para desbloquear el Análisis Técnico"
-                message="Avanza en tus lecciones para desbloquear el Análisis Técnico, te mostrará información de apoyo para tus lecciones y uso cotidiano!"
-              >
-                <AnalysisPreview />
-              </LockedSection>
-            }
-          />
+          <Route path="/analisis" element={<AnalysisPage />} />
+          <Route path="/analisis/acciones" element={<StockAnalysisPage />} />
+          <Route path="/analisis/criptos" element={<CryptoAnalysisPage />} />
+          <Route path="/analisis/finanzas-personales" element={<PersonalFinancePage />} />
           <Route path="/progreso" element={<ProgressPage />} />
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/personalizacion" element={<CustomizationPage />} />
