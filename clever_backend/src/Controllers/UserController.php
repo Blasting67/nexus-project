@@ -9,8 +9,8 @@ use PDO;
 
 class UserController
 {
-    private const PUBLIC_FIELDS = 'id, name, username, email, role, is_active, avatar, cover, bio, featured_achievement, theme, accent_color, created_at, updated_at';
-    private const ALLOWED_THEMES = ['default', 'light', 'minimal', 'dark'];
+    private const PUBLIC_FIELDS = 'id, name, username, email, role, is_active, avatar, cover, bio, goal, featured_achievement, theme, accent_color, created_at, updated_at';
+    private const ALLOWED_THEMES = ['default', 'light', 'dark', 'minimal', 'terminal', 'marble', 'aurora', 'neon', 'sunset', 'ocean', 'sakura'];
     private const IMAGE_TYPES = ['avatar', 'cover'];
     private const IMAGE_MIMES = [
         'image/jpeg' => 'jpg',
@@ -19,6 +19,7 @@ class UserController
     ];
     private const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
     private const UPLOAD_PATH_PATTERN = '#^/uploads/[A-Za-z0-9_\-\.]+$#';
+    private const AVATAR_PRESET_PATTERN = '/^preset:[A-Za-z0-9_\-]{1,32}$/';
 
     public function create(): void
     {
@@ -71,6 +72,8 @@ class UserController
         $stmtInsert->execute([$name, $username, $email, $passwordHash, $role, $avatar]);
 
         $userId = (int)$pdo->lastInsertId();
+
+        $pdo->prepare('INSERT IGNORE INTO user_customizations (user_id) VALUES (?)')->execute([$userId]);
 
         Response::success($this->findUser($pdo, $userId), 'Usuario creado exitosamente', 201);
     }
@@ -185,6 +188,16 @@ class UserController
             $values[] = $bio === '' ? null : $bio;
         }
 
+        if (array_key_exists('goal', $input)) {
+            $goal = trim((string)($input['goal'] ?? ''));
+            if (mb_strlen($goal) > 255) {
+                Response::error('La meta debe tener maximo 255 caracteres.', 422);
+                return;
+            }
+            $sets[] = 'goal = ?';
+            $values[] = $goal === '' ? null : $goal;
+        }
+
         if (array_key_exists('featuredAchievement', $input)) {
             $featured = $input['featuredAchievement'];
             if ($featured !== null && (!is_string($featured) || !preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $featured))) {
@@ -206,6 +219,9 @@ class UserController
 
         if (array_key_exists('accentColor', $input)) {
             $accent = $input['accentColor'];
+            if ($accent === '') {
+                $accent = null;
+            }
             if ($accent !== null && (!is_string($accent) || !preg_match('/^#[0-9A-Fa-f]{6}$/', $accent))) {
                 Response::error('El color de acento no es valido (formato #RRGGBB).', 422);
                 return;
@@ -219,8 +235,13 @@ class UserController
                 continue;
             }
             $path = $input[$imageField];
-            if ($path !== null && (!is_string($path) || !preg_match(self::UPLOAD_PATH_PATTERN, $path))) {
-                Response::error("El campo {$imageField} solo acepta null o una ruta /uploads/...", 422);
+            $isUploadPath = is_string($path) && preg_match(self::UPLOAD_PATH_PATTERN, $path);
+            $isAvatarPreset = $imageField === 'avatar' && is_string($path) && preg_match(self::AVATAR_PRESET_PATTERN, $path);
+            if ($path !== null && !$isUploadPath && !$isAvatarPreset) {
+                $msg = $imageField === 'avatar'
+                    ? 'El campo avatar solo acepta null, preset:<id> o una ruta /uploads/...'
+                    : "El campo {$imageField} solo acepta null o una ruta /uploads/...";
+                Response::error($msg, 422);
                 return;
             }
             $sets[] = "{$imageField} = ?";
