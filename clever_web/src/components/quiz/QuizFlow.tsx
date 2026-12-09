@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { usePlatform } from '../../context/PlatformContext'
 import { buildQuiz, emptyQuizProgress, markSeen, recordAttempt } from '../../data/quiz/quizEngine'
-import type { BankQuestion, QuizAnswer, QuizItem, QuizKind } from '../../data/quiz/quizTypes'
+import type { BankQuestion, QuizAnswer, QuizItem, QuizKind, QuizPassResult } from '../../data/quiz/quizTypes'
 import { KIND_ICONS, KIND_LABELS } from '../../data/quiz/quizTypes'
 import { SmallRosette } from '../note/NoteKit'
 import { QUIZ_STYLES, QuizRunner } from './QuizRunner'
@@ -19,7 +19,7 @@ interface QuizFlowProps {
   loadPool: () => Promise<BankQuestion[]>
   lessonTitles: Record<string, string>
   continueLabel: string
-  onPassed: () => void
+  onPassed: (result: QuizPassResult) => void
   onContinue: () => void
   onReview: (lessonId: string) => void
 }
@@ -68,7 +68,8 @@ export const QuizFlow: React.FC<QuizFlowProps> = ({ scope, recordKey, title, hea
     setAnswers(result)
     setStage('results')
     reveal()
-    if (result.filter((answer) => answer.correct).length >= pass) onPassed()
+    const score = result.filter((answer) => answer.correct).length
+    if (score >= pass) onPassed({ score, total: result.length, attempt: nextRecord.attempts })
   }
 
   if (stage === 'running') {

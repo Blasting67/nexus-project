@@ -228,7 +228,7 @@ interface PendleState {
 const PENDLE_CODE = [
   'depositas 100 stETH',
   '1 stETH = 1 PT + 1 YT',
-  'tasa fija = (1 ÷ precio PT)^(12 ÷ meses) − 1',
+  'tasa fija = (1 ÷ precio PT)^{12 ÷ meses} − 1',
   'precio YT ≈ 1 − precio PT',
   'vencimiento: 1 PT → 1 stETH',
   'YT cobra el rendimiento real',

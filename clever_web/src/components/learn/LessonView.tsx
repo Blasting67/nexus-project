@@ -1,22 +1,32 @@
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useState } from 'react'
 import type { CourseLessonEntry } from '../../data/course'
 import { COURSE_TOPICS, TOTAL_LESSONS } from '../../data/course'
 import type { CourseLessonDetail } from '../../data/courseTypes'
 import { Rosette, SmallRosette } from '../note/NoteKit'
 import { LESSON_DIAGRAMS } from './LessonDiagrams'
+import { LessonLabs } from './labs/LessonLabs'
+import { LESSON_LABS } from './labs/labRegistry'
+import { QuickCheck } from '../quiz/QuickCheck'
+import { lessonHasQuiz, loadLessonBank } from '../../data/quiz/quizEngine'
+import type { BankQuestion } from '../../data/quiz/quizTypes'
+import { hasRichLesson } from '../../data/lessons/richLessons'
+
+const RichLesson = lazy(() => import('./rich/RichLesson').then((module) => ({ default: module.RichLesson })))
 
 interface LessonViewProps {
   lesson: CourseLessonEntry
   isDone: boolean
   onOpenPath: () => void
   footer: React.ReactNode
+  footerLabel?: string
 }
 
-type SectionId = 'intro' | 'content' | 'examples' | 'support' | 'activities' | 'summary'
+type SectionId = 'intro' | 'content' | 'lab' | 'examples' | 'support' | 'activities' | 'summary'
 
 const SECTION_LABELS: Record<SectionId, string> = {
   intro: 'Introducción',
   content: 'Contenido',
+  lab: 'Laboratorio interactivo',
   examples: 'Ejemplos',
   support: 'Material de apoyo',
   activities: 'Actividades',
@@ -53,6 +63,25 @@ const useLessonDetail = (id: string) => {
   return { detail: details ? details[id] : null, failed }
 }
 
+const useQuickChecks = (lessonId: string) => {
+  const [loaded, setLoaded] = useState<{ lessonId: string; checks: BankQuestion[] }>({ lessonId: '', checks: [] })
+  useEffect(() => {
+    if (!lessonHasQuiz(lessonId)) return
+    let alive = true
+    loadLessonBank(lessonId)
+      .then((bank) => {
+        const pool = bank.filter((question) => question.kind === 'truefalse')
+        const shuffled = [...pool].sort(() => Math.random() - 0.5)
+        if (alive) setLoaded({ lessonId, checks: shuffled.slice(0, 8) })
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [lessonId])
+  return loaded.lessonId === lessonId ? loaded.checks : []
+}
+
 const SectionTitle: React.FC<{ id: SectionId; number: number; icon: string }> = ({ id, number, icon }) => (
   <div className="mb-5 flex items-center gap-3">
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-[14px] text-[var(--bg)]">
@@ -67,29 +96,28 @@ const SectionTitle: React.FC<{ id: SectionId; number: number; icon: string }> = 
 
 const TermText: React.FC<{ term: string; text: string }> = ({ term, text }) => (
   <p className="text-[16px] leading-relaxed text-[var(--text)]">
-    {term && <strong className="font-bold text-[var(--text)]">{term}{text ? ': ' : ''}</strong>}
+    {term && (
+      <strong className="font-bold text-[var(--text)]">
+        {term}
+        {text ? ': ' : ''}
+      </strong>
+    )}
     {text}
   </p>
 )
 
-export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPath, footer }) => {
+export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPath, footer, footerLabel }) => {
   const { detail, failed } = useLessonDetail(lesson.id)
   const topic = COURSE_TOPICS[lesson.topicIndex]
   const diagram = LESSON_DIAGRAMS[lesson.id]
+  const hasLab = Boolean(LESSON_LABS[lesson.id]?.length)
+  const checks = useQuickChecks(hasRichLesson(lesson.id) ? '' : lesson.id)
 
   const available: SectionId[] = detail
-    ? (
-        [
-          'intro',
-          'content',
-          'examples',
-          'support',
-          'activities',
-          'summary',
-        ] as SectionId[]
-      ).filter((id) => {
+    ? (['intro', 'content', 'lab', 'examples', 'support', 'activities', 'summary'] as SectionId[]).filter((id) => {
         if (id === 'intro') return detail.intro.length > 0
         if (id === 'content') return detail.content.length > 0
+        if (id === 'lab') return hasLab
         if (id === 'examples') return detail.examples.length > 0
         if (id === 'support') return detail.tables.length > 0 || Boolean(diagram)
         if (id === 'activities') return detail.activities.length > 0
@@ -147,6 +175,27 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPa
               </article>
             ))}
           </div>
+          {checks.length > 0 && (
+            <div className="mt-5">
+              <QuickCheck questions={checks.slice(0, 4)} />
+            </div>
+          )}
+        </section>
+      )
+    }
+    if (id === 'lab') {
+      return (
+        <section key={id} id={`leccion-${id}`} className="scroll-mt-28">
+          <SectionTitle id={id} number={number} icon="fa-solid fa-flask" />
+          <p className="-mt-2 mb-5 max-w-[62ch] text-[15.5px] leading-relaxed text-[var(--text-muted)]">
+            Reproduce cada simulación paso a paso para ver la fórmula en acción. Luego cambia a Experimenta y resuelve los retos.
+          </p>
+          <LessonLabs lessonId={lesson.id} />
+          {checks.length > 4 && (
+            <div className="mt-5">
+              <QuickCheck questions={checks.slice(4)} label="Comprueba lo que viste" />
+            </div>
+          )}
         </section>
       )
     }
@@ -269,6 +318,20 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPa
     )
   }
 
+  const objectiveCard = (
+    <section className="note-card flex gap-4 p-5 sm:p-6">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--rule)] text-[var(--ink)]">
+        <i className="fa-solid fa-bullseye"></i>
+      </span>
+      <div>
+        <h2 className="note-display text-lg font-extrabold text-[var(--text)]">Objetivo de la lección</h2>
+        <p className="mt-1 text-[16px] leading-relaxed text-[var(--text)]">{lesson.objective}.</p>
+      </div>
+    </section>
+  )
+
+  const rich = hasRichLesson(lesson.id)
+
   return (
     <div className="note-home mx-auto max-w-6xl space-y-8 py-6">
       <nav aria-label="Ruta" className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">
@@ -280,15 +343,17 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPa
           Tema {topic.number} · {topic.shortTitle}
         </button>
         <i className="fa-solid fa-chevron-right text-[10px] text-[var(--text-dim)]"></i>
-        <span className="note-num">Lección {lesson.id}</span>
+        <span>Lección {lesson.id}</span>
       </nav>
 
       <header className="note-bill note-paper relative isolate overflow-hidden rounded-[28px] p-7 sm:p-10">
         <Rosette className="pointer-events-none absolute -right-32 -top-40 -z-10 h-[460px] w-[460px]" />
         <div className="flex flex-wrap items-center gap-3">
-          <span className="note-wide text-xs font-extrabold text-[var(--ink)]">TEMA {topic.number} &middot; {topic.shortTitle.toUpperCase()}</span>
+          <span className="note-wide text-xs font-extrabold text-[var(--ink)]">
+            TEMA {topic.number} &middot; {topic.shortTitle.toUpperCase()}
+          </span>
           <span className="h-px w-8 bg-[var(--rule)]"></span>
-          <span className="note-num text-sm text-[var(--text-muted)]">
+          <span className="text-sm text-[var(--text-muted)]">
             Lección {lesson.id} &middot; {lesson.index + 1} de {TOTAL_LESSONS}
           </span>
           {isDone && (
@@ -308,66 +373,86 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPa
         </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-        <div className="min-w-0 space-y-12">
-          <section className="note-card flex gap-4 p-5 sm:p-6">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--rule)] text-[var(--ink)]">
-              <i className="fa-solid fa-bullseye"></i>
-            </span>
-            <div>
-              <h2 className="note-display text-lg font-extrabold text-[var(--text)]">Objetivo de la lección</h2>
-              <p className="mt-1 text-[16px] leading-relaxed text-[var(--text)]">{lesson.objective}.</p>
-            </div>
-          </section>
-
-          {!detail && !failed && (
+      {rich ? (
+        <Suspense
+          fallback={
             <div className="space-y-4" aria-busy="true" aria-label="Cargando lección">
               {[0, 1, 2].map((item) => (
                 <div key={item} className="note-card h-32 animate-pulse bg-[var(--paper)]"></div>
               ))}
             </div>
-          )}
-          {failed && (
-            <div className="note-card p-6 text-[15px] text-[var(--text)]">
-              No pudimos cargar el contenido de esta lección. Revisa tu conexión y vuelve a intentarlo.
-            </div>
-          )}
-          {available.map((id, index) => renderSection(id, index + 1))}
-          {detail && footer}
-        </div>
+          }
+        >
+          <RichLesson lessonId={lesson.id} objective={lesson.objective} keywords={lesson.keywords} footer={footer} />
+        </Suspense>
+      ) : (
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+          <div className="min-w-0 space-y-12">
+            {objectiveCard}
 
-        <aside className="space-y-4 lg:sticky lg:top-24">
-          {available.length > 0 && (
-            <nav aria-label="Secciones de la lección" className="note-card p-5">
-              <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">EN ESTA LECCIÓN</div>
-              <ol className="mt-3 space-y-1">
-                {available.map((id, index) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      onClick={() => scrollTo(id)}
-                      className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--paper)]"
-                    >
-                      <span className="note-num w-5 text-xs font-bold text-[var(--text-muted)]">{String(index + 1).padStart(2, '0')}</span>
-                      {SECTION_LABELS[id]}
-                    </button>
-                  </li>
+            {!detail && !failed && (
+              <div className="space-y-4" aria-busy="true" aria-label="Cargando lección">
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="note-card h-32 animate-pulse bg-[var(--paper)]"></div>
                 ))}
-              </ol>
-            </nav>
-          )}
-          <div className="note-card p-5">
-            <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">PALABRAS CLAVE</div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {lesson.keywords.map((keyword) => (
-                <span key={keyword} className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 text-[13px] font-medium text-[var(--text)]">
-                  {keyword}
-                </span>
-              ))}
-            </div>
+              </div>
+            )}
+            {failed && <div className="note-card p-6 text-[15px] text-[var(--text)]">No pudimos cargar el contenido de esta lección. Revisa tu conexión y vuelve a intentarlo.</div>}
+            {available.map((id, index) => renderSection(id, index + 1))}
+            {detail && footer && (
+              <div id="leccion-quiz" className="scroll-mt-28">
+                {footer}
+              </div>
+            )}
           </div>
-        </aside>
-      </div>
+
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            {available.length > 0 && (
+              <nav aria-label="Secciones de la lección" className="note-card p-5">
+                <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">EN ESTA LECCIÓN</div>
+                <ol className="mt-3 space-y-1">
+                  {available.map((id, index) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => scrollTo(id)}
+                        className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[15px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--paper)]"
+                      >
+                        <span className="note-num w-5 text-xs font-bold text-[var(--text-muted)]">{String(index + 1).padStart(2, '0')}</span>
+                        {SECTION_LABELS[id]}
+                      </button>
+                    </li>
+                  ))}
+                  {footerLabel && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => document.getElementById('leccion-quiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                        className="flex w-full items-center gap-3 rounded-xl bg-[color-mix(in_srgb,var(--ink)_8%,transparent)] px-2 py-2 text-left text-[15px] font-bold text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+                      >
+                        <span className="w-5 text-xs">
+                          <i className="fa-solid fa-flag-checkered"></i>
+                        </span>
+                        {footerLabel}
+                      </button>
+                    </li>
+                  )}
+                </ol>
+              </nav>
+            )}
+            <div className="note-card p-5">
+              <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">PALABRAS CLAVE</div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {lesson.keywords.map((keyword) => (
+                  <span key={keyword} className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 text-[13px] font-medium text-[var(--text)]">
+                    {keyword}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   )
 }

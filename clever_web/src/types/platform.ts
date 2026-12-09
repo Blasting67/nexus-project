@@ -1,3 +1,5 @@
+import type { QuizProgress } from '../data/quiz/quizTypes'
+
 export interface Category {
   id: string
   name: string
@@ -20,6 +22,12 @@ export interface DiagnosticResult {
   analyticalThinking: number
   level: 'Principiante' | 'Intermedio' | 'Avanzado'
   date?: number
+  score?: number
+  total?: number
+  unknown?: number
+  topics?: { topic: number; correct: number; total: number }[]
+  startLesson?: number
+  profile?: string
 }
 
 export interface Achievement {
@@ -83,6 +91,7 @@ export interface UserProfile {
   moduleProgress: Record<string, number[]>
   learningStyle?: string
   lessonSurveys?: Record<string, Record<number, { clarity?: number | null; nextStep?: string; completedAt?: number }>>
+  quizProgress?: QuizProgress
   _demoPassword?: string
 }
 

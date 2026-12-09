@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { LAB_STYLES } from './labFormat'
+import { MathText } from './MathText'
 
 export interface LabStep<S> {
   title: string
@@ -21,7 +22,7 @@ const SPEEDS = [
   { label: 'Rápido', ms: 1300 },
 ]
 
-export function StepPlayer<S>({ steps, code, codeTitle = 'Fórmula paso a paso', render }: StepPlayerProps<S>) {
+export function StepPlayer<S>({ steps, code, codeTitle = 'Cálculo paso a paso', render }: StepPlayerProps<S>) {
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
@@ -115,22 +116,22 @@ export function StepPlayer<S>({ steps, code, codeTitle = 'Fórmula paso a paso',
             ))}
           </div>
         </div>
-        <div className="rounded-[18px] border border-[var(--rule)] bg-[#0f1c36] p-4 text-[#e8eefc]">
-          <div className="mb-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[#9fb4e8]">
-            <i className="fa-solid fa-code text-[11px]"></i>
+        <div className="rounded-[18px] border-[1.5px] border-[var(--rule)] bg-[var(--paper)] p-4">
+          <div className="mb-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
+            <i className="fa-solid fa-square-root-variable text-[12px]"></i>
             {codeTitle}
           </div>
-          <ol className="space-y-1 font-mono text-[13.5px] leading-relaxed">
+          <ol className="space-y-1.5 text-[15.5px] leading-relaxed">
             {code.map((line, lineIndex) => {
               const active = lineIndex === step.line
               const done = lineIndex < step.line
               return (
                 <li
                   key={line}
-                  className={`lab-line flex gap-3 rounded-lg border-l-[3px] px-2.5 py-1.5 ${active ? 'border-[#ffd166] bg-white/15 text-white' : done ? 'border-transparent text-[#c7d3f2]' : 'border-transparent text-[#7f8fb8]'}`}
+                  className={`lab-line flex gap-3 rounded-xl border-[1.5px] px-3 py-2 ${active ? 'border-[var(--ink)] bg-[var(--surface)] font-semibold text-[var(--text)] shadow-[0_8px_18px_-14px_rgba(10,20,40,.5)]' : done ? 'border-transparent text-[var(--text)]' : 'border-transparent text-[var(--text-muted)]'}`}
                 >
-                  <span className="w-4 shrink-0 text-right text-[11px] leading-[1.9] opacity-60">{lineIndex + 1}</span>
-                  <span className="min-w-0 break-words">{line}</span>
+                  <span className={`note-num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11.5px] font-bold ${active ? 'bg-[var(--ink)] text-[var(--bg)]' : 'border border-[var(--rule)] text-[var(--ink)]'}`}>{lineIndex + 1}</span>
+                  <MathText text={line} className="lab-math min-w-0 break-words" />
                 </li>
               )
             })}

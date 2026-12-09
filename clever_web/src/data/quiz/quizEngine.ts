@@ -1,3 +1,4 @@
+import { COURSE_TOPICS } from '../courseOutline'
 import type { BankQuestion, BankQuestionRow, QuizAnswer, QuizAttemptRecord, QuizItem, QuizKind, QuizProgress } from './quizTypes'
 
 export const LESSON_QUIZ_SIZE = 10
@@ -18,16 +19,22 @@ const rowToQuestion = ([id, kind, prompt, options, answer, explanation]: BankQue
 })
 
 const BANK_LOADERS: Record<number, () => Promise<BankQuestionRow[]>> = {
+  1: () => import('./tema1Bank').then((module) => module.TEMA1_BANK),
   6: () => import('./tema6Bank').then((module) => module.TEMA6_BANK),
 }
+
+const LESSONS_WITH_BANK = new Set(['1.1', '6.1', '6.2', '6.3'])
 
 const bankCache: Record<number, BankQuestion[]> = {}
 
 export const topicOfLesson = (lessonId: string) => Number.parseInt(lessonId.split('.')[0], 10)
 
-export const topicHasBank = (topicNumber: number) => Boolean(BANK_LOADERS[topicNumber])
+export const lessonHasQuiz = (lessonId: string) => LESSONS_WITH_BANK.has(lessonId) && Boolean(BANK_LOADERS[topicOfLesson(lessonId)])
 
-export const lessonHasQuiz = (lessonId: string) => topicHasBank(topicOfLesson(lessonId))
+export const topicHasBank = (topicNumber: number) => {
+  const topic = COURSE_TOPICS.find((item) => item.number === topicNumber)
+  return Boolean(topic && BANK_LOADERS[topicNumber] && topic.lessons.every((lesson) => lessonHasQuiz(lesson.id)))
+}
 
 export const loadTopicBank = async (topicNumber: number): Promise<BankQuestion[]> => {
   if (bankCache[topicNumber]) return bankCache[topicNumber]
