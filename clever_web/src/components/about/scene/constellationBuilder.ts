@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { TeamMember } from '../types'
 import type { SceneThemePalette } from './sceneTheme'
 
-export const SPHERE_RADIUS = 3.85
+export const SPHERE_RADIUS = 4.15
 
 export interface MemberNode {
   member: TeamMember
@@ -242,10 +242,12 @@ function createOrbitLoopGeometry(radius: number, segments = 64): THREE.BufferGeo
 function computeSpherePositions(members: TeamMember[], leadSlug: string): THREE.Vector3[] {
   const positions: THREE.Vector3[] = new Array(members.length)
   const nonLeadIndices: number[] = []
+  let leadIdx = -1
 
   members.forEach((m, idx) => {
     if (m.slug === leadSlug) {
-      const y = 0.64 * SPHERE_RADIUS
+      leadIdx = idx
+      const y = 0.62 * SPHERE_RADIUS
       const radial = Math.sqrt(Math.max(SPHERE_RADIUS * SPHERE_RADIUS - y * y, 0.1))
       positions[idx] = new THREE.Vector3(0.32 * radial, y, 0.947 * radial)
     } else {
@@ -255,8 +257,8 @@ function computeSpherePositions(members: TeamMember[], leadSlug: string): THREE.
 
   const count = nonLeadIndices.length
   const goldenAngle = Math.PI * (3 - Math.sqrt(5))
-  const yMax = 0.72
-  const yMin = -0.72
+  const yMax = 0.68
+  const yMin = -0.68
 
   nonLeadIndices.forEach((memberIdx, i) => {
     const t = count > 1 ? i / (count - 1) : 0.5
@@ -269,6 +271,39 @@ function computeSpherePositions(members: TeamMember[], leadSlug: string): THREE.
       Math.sin(theta) * rNorm * SPHERE_RADIUS,
     )
   })
+
+  // Spherical repulsion (Thomson relaxation) so every cube has generous, uniform spacing
+  // and no two cubes ever sit close enough to cause misclicks
+  const forces = positions.map(() => new THREE.Vector3())
+  const diff = new THREE.Vector3()
+  const maxY = 0.7 * SPHERE_RADIUS
+
+  for (let iter = 0; iter < 48; iter++) {
+    for (let i = 0; i < positions.length; i++) forces[i].set(0, 0, 0)
+
+    for (let i = 0; i < positions.length; i++) {
+      for (let j = i + 1; j < positions.length; j++) {
+        diff.subVectors(positions[i], positions[j])
+        const distSq = Math.max(diff.lengthSq(), 0.01)
+        const strength = 1 / distSq
+        diff.normalize().multiplyScalar(strength)
+        forces[i].add(diff)
+        forces[j].sub(diff)
+      }
+    }
+
+    for (let i = 0; i < positions.length; i++) {
+      if (i === leadIdx) continue
+      positions[i].addScaledVector(forces[i], 0.35)
+      positions[i].y = THREE.MathUtils.clamp(positions[i].y, -maxY, maxY)
+      // Re-project onto the sphere surface while keeping clear of the central polar beam
+      const xzSq = positions[i].x * positions[i].x + positions[i].z * positions[i].z
+      const targetXz = Math.sqrt(Math.max(SPHERE_RADIUS * SPHERE_RADIUS - positions[i].y * positions[i].y, 0.1))
+      const scaleXz = xzSq > 0.0001 ? targetXz / Math.sqrt(xzSq) : 1
+      positions[i].x *= scaleXz
+      positions[i].z *= scaleXz
+    }
+  }
 
   return positions
 }
