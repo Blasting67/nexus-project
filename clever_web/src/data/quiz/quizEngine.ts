@@ -2,9 +2,9 @@ import { COURSE_TOPICS } from '../courseOutline'
 import type { BankQuestion, BankQuestionRow, QuizAnswer, QuizAttemptRecord, QuizItem, QuizKind, QuizProgress } from './quizTypes'
 
 export const LESSON_QUIZ_SIZE = 10
-export const LESSON_QUIZ_PASS = 7
+export const LESSON_QUIZ_PASS = 8
 export const TOPIC_EXAM_SIZE = 25
-export const TOPIC_EXAM_PASS = 18
+export const TOPIC_EXAM_PASS = 20
 
 const KIND_ORDER: QuizKind[] = ['concept', 'choice', 'truefalse', 'case']
 
@@ -20,10 +20,12 @@ const rowToQuestion = ([id, kind, prompt, options, answer, explanation]: BankQue
 
 const BANK_LOADERS: Record<number, () => Promise<BankQuestionRow[]>> = {
   1: () => import('./tema1Bank').then((module) => module.TEMA1_BANK),
+  2: () => import('./tema2Bank').then((module) => module.TEMA2_BANK),
+  3: () => import('./tema3Bank').then((module) => module.TEMA3_BANK),
   6: () => import('./tema6Bank').then((module) => module.TEMA6_BANK),
 }
 
-const LESSONS_WITH_BANK = new Set(['1.1', '6.1', '6.2', '6.3'])
+const LESSONS_WITH_BANK = new Set(['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3', '3.4', '6.1', '6.2', '6.3'])
 
 const bankCache: Record<number, BankQuestion[]> = {}
 

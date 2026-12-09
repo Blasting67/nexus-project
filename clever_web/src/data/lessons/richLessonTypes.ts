@@ -1,4 +1,21 @@
-export type RichWidgetId = 'salary-flow' | 'inflation-lab' | 'compound-lab' | 'isr-lab' | 'fintech-map' | 'fintech-check'
+export type RichWidgetId =
+  | 'salary-flow'
+  | 'inflation-lab'
+  | 'compound-lab'
+  | 'isr-lab'
+  | 'fintech-map'
+  | 'fintech-check'
+  | 'orderbook-lab'
+  | 'leverage-lab'
+  | 'short-lab'
+  | 'option-lab'
+  | 'candle-lab'
+  | 'scale-lab'
+  | 'heikin-lab'
+  | 'ma-lab'
+  | 'rsi-lab'
+  | 'bollinger-lab'
+  | 'fib-lab'
 
 export interface RichCheckQuestion {
   prompt: string
@@ -20,12 +37,34 @@ export interface RichStep {
   text: string
 }
 
+export interface RichCandle {
+  o: number
+  h: number
+  l: number
+  c: number
+  v?: number
+}
+
+export interface RichChartSpec {
+  candles: RichCandle[]
+  levels?: { price: number; label: string; tone?: 'good' | 'bad' | 'ink' | 'warn'; to?: number }[]
+  showVolume?: boolean
+  volumeAverage?: number
+  labels?: { index: number; text: string }[]
+}
+
 export type RichBlock =
+  | { type: 'match'; title?: string; prompt: string; pairs: { left: string; right: string }[] }
+  | { type: 'sort'; title?: string; prompt: string; bins: { id: string; label: string; icon: string }[]; items: { text: string; bin: string; why: string }[] }
+  | { type: 'calc'; title?: string; prompt: string; data?: string[]; answer: number; tolerance?: number; prefix?: string; suffix?: string; hint: string; solution: string[] }
+  | { type: 'order'; title?: string; prompt: string; steps: string[] }
+  | { type: 'chart'; title?: string; prompt: string; chart: RichChartSpec; answer: number[]; explanation: string; hint?: string }
+  | { type: 'figure'; chart: RichChartSpec; caption: string }
   | { type: 'step'; title: string }
   | { type: 'preview'; text: string }
   | { type: 'simple'; text: string; example?: string }
   | { type: 'text'; paragraphs: string[] }
-  | { type: 'cards'; title?: string; hint?: string; cards: RichCard[] }
+  | { type: 'cards'; title?: string; hint?: string; flipLabel?: string; backLabel?: string; cards: RichCard[] }
   | { type: 'formula'; title: string; formula: string; parts: { symbol: string; meaning: string }[]; note?: string }
   | { type: 'widget'; widget: RichWidgetId }
   | { type: 'check'; title?: string; questions: RichCheckQuestion[] }

@@ -25,16 +25,22 @@ const renderSegment = (segment: string, keyPrefix: string): React.ReactNode => {
     return <React.Fragment key={keyPrefix}>{renderPowers(segment, keyPrefix)}</React.Fragment>
   }
   const num = segment.slice(0, divIndex).trim()
-  const den = segment.slice(divIndex + 1).trim()
+  const rest = segment.slice(divIndex + 1).trim()
+  const timesIndex = rest.indexOf(' × ')
+  const den = timesIndex === -1 ? rest : rest.slice(0, timesIndex).trim()
+  const tail = timesIndex === -1 ? '' : rest.slice(timesIndex)
   if (!num || !den) {
     return <React.Fragment key={keyPrefix}>{renderPowers(segment, keyPrefix)}</React.Fragment>
   }
   return (
-    <span key={keyPrefix} className="math-frac">
-      <span className="math-frac-num">{renderPowers(num, `${keyPrefix}-n`)}</span>
-      <span className="math-frac-bar" aria-hidden="true" />
-      <span className="math-frac-den">{renderPowers(den, `${keyPrefix}-d`)}</span>
-    </span>
+    <React.Fragment key={keyPrefix}>
+      <span className="math-frac">
+        <span className="math-frac-num">{renderPowers(num, `${keyPrefix}-n`)}</span>
+        <span className="math-frac-bar" aria-hidden="true" />
+        <span className="math-frac-den">{renderPowers(den, `${keyPrefix}-d`)}</span>
+      </span>
+      {tail && renderPowers(tail, `${keyPrefix}-t`)}
+    </React.Fragment>
   )
 }
 

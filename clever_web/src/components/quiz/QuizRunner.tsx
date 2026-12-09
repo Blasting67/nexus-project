@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import type { QuizAnswer, QuizItem } from '../../data/quiz/quizTypes'
 import { KIND_ICONS, KIND_LABELS } from '../../data/quiz/quizTypes'
+import { Calculator } from '../learn/activities/Calculator'
 import { QuestionVisual } from './QuestionVisual'
 
 export const QUIZ_STYLES = `
@@ -28,6 +29,7 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E']
 
 export const QuizRunner: React.FC<QuizRunnerProps> = ({ items, feedback, heading, onFinish, onExit }) => {
   const [index, setIndex] = useState(0)
+  const [showCalc, setShowCalc] = useState(false)
   const [chosen, setChosen] = useState<(number | null)[]>(() => items.map(() => null))
   const [locked, setLocked] = useState<boolean[]>(() => items.map(() => false))
   const item = items[index]
@@ -72,6 +74,7 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ items, feedback, heading
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
+      if (event.target instanceof HTMLElement && event.target.closest('[data-calculator]')) return
       const key = event.key.toUpperCase()
       const letter = LETTERS.indexOf(key)
       const digit = Number.parseInt(event.key, 10) - 1
@@ -87,6 +90,7 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ items, feedback, heading
   })
 
   const isTf = item.question.kind === 'truefalse'
+  const numeric = /\d/.test(item.question.prompt)
   const canAdvance = pick !== null && (!instant || isLocked)
   const wasRight = isLocked && pick === item.answer
 
@@ -144,6 +148,17 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ items, feedback, heading
 
       <section key={item.question.id} className={`quiz-in note-card p-5 sm:p-8 ${isLocked && !wasRight ? 'quiz-shake' : ''}`}>
         <div className="flex flex-wrap items-center gap-2">
+          {numeric && (
+            <button
+              type="button"
+              aria-expanded={showCalc}
+              onClick={() => setShowCalc((open) => !open)}
+              className="order-last ml-auto inline-flex items-center gap-2 border-[1.5px] border-[var(--text)] px-3 py-1.5 text-[13px] font-bold text-[var(--text)] transition-colors hover:bg-[var(--paper)]"
+            >
+              <i className="fa-solid fa-calculator text-[12px]"></i>
+              {showCalc ? 'Ocultar calculadora' : 'Calculadora'}
+            </button>
+          )}
           <span className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-3 py-1 text-[12.5px] font-bold text-[var(--bg)]">
             <i className={`${KIND_ICONS[item.question.kind]} text-[11px]`}></i>
             {KIND_LABELS[item.question.kind]}
@@ -153,7 +168,8 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ items, feedback, heading
         <h2 className="note-display mt-4 text-[clamp(1.25rem,2.4vw,1.7rem)] font-extrabold leading-snug text-[var(--text)]">{item.question.prompt}</h2>
         <QuestionVisual prompt={item.question.prompt} />
 
-        <div className={`mt-6 grid gap-3 ${isTf ? 'sm:grid-cols-2' : ''}`}>
+        <div className={numeric && showCalc ? 'mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]' : ''}>
+        <div className={`${numeric && showCalc ? '' : 'mt-6 '}grid gap-3 ${isTf ? 'sm:grid-cols-2' : ''}`}>
           {item.options.map((option, optionIndex) => {
             const selected = pick === optionIndex
             const showRight = instant && isLocked && optionIndex === item.answer
@@ -194,6 +210,8 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ items, feedback, heading
               </button>
             )
           })}
+        </div>
+        {numeric && showCalc && <Calculator />}
         </div>
 
         {instant && isLocked && (

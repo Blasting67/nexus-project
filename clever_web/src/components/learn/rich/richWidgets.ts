@@ -4,15 +4,27 @@ import { FintechCheck } from '../activities/FintechCheck'
 import { FintechMap } from '../activities/FintechMap'
 import { SalaryFlow } from '../activities/SalaryFlow'
 import { IsrLab } from '../labs/IsrLab'
+import { CandleLab, HeikinLab, ScaleLab } from '../labs/ChartLabs'
+import { BollingerLab, FibLab, MaLab, RsiLab } from '../labs/IndicatorLabs'
+import { OrderBookLab, PayoffLab } from '../labs/MarketLabs'
 import { CompoundLab, InflationLab } from '../labs/MoneyLabs'
 
-export const RICH_WIDGETS: Record<RichWidgetId, React.FC<{ onComplete?: () => void }>> = {
+export const RICH_WIDGETS: Partial<Record<RichWidgetId, React.FC<{ onComplete?: () => void }>>> = {
   'salary-flow': SalaryFlow,
   'inflation-lab': InflationLab,
   'compound-lab': CompoundLab,
   'isr-lab': IsrLab,
   'fintech-map': FintechMap,
   'fintech-check': FintechCheck,
+  'orderbook-lab': OrderBookLab,
+  'option-lab': PayoffLab,
+  'candle-lab': CandleLab,
+  'scale-lab': ScaleLab,
+  'heikin-lab': HeikinLab,
+  'ma-lab': MaLab,
+  'rsi-lab': RsiLab,
+  'bollinger-lab': BollingerLab,
+  'fib-lab': FibLab,
 }
 
 export const RICH_STYLES = `

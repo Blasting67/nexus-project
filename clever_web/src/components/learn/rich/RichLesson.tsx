@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { usePlatform } from '../../../context/PlatformContext'
 import { loadRichLesson } from '../../../data/lessons/richLessons'
 import type { RichBlock, RichLessonContent } from '../../../data/lessons/richLessonTypes'
+import { CalcActivity, ChartActivity, FigureBlock, MatchActivity, OrderActivity, SortActivity } from '../activities/GenericActivities'
 import { LAB_STYLES } from '../labs/labFormat'
 import { CaseBlock, CardsBlock, FormulaBlock, MoreBlock, MythsBlock, PlanBlock, PreviewBlock, ReinforcementCheck, SimpleCallout, TextBlock, WarningBlock } from './RichBlocks'
 import { GlossaryContext } from './richGlossary'
-import { RichText } from './RichText'
 import { RICH_STYLES, RICH_WIDGETS } from './richWidgets'
 
 interface RichLessonProps {
@@ -14,6 +14,8 @@ interface RichLessonProps {
   objective: string
   keywords: string[]
   footer: React.ReactNode
+  isDone?: boolean
+  onOpenWorld?: () => void
 }
 
 type StepKind = 'content' | 'check' | 'review' | 'quiz'
@@ -41,7 +43,7 @@ interface StoredProgress {
   self: boolean[]
 }
 
-const GATED: RichBlock['type'][] = ['widget', 'cards', 'myths', 'case', 'check']
+const GATED: RichBlock['type'][] = ['widget', 'cards', 'myths', 'case', 'check', 'match', 'sort', 'calc', 'order', 'chart']
 
 const WIDGET_TASKS: Record<string, string> = {
   'salary-flow': 'avanza hasta el último descuento.',
@@ -50,12 +52,26 @@ const WIDGET_TASKS: Record<string, string> = {
   'isr-lab': 'abre «Experimenta» y calcula el ISR de $25,000.',
   'fintech-map': 'explora las 6 instituciones y autoridades.',
   'fintech-check': 'clasifica las 6 plataformas.',
+  'orderbook-lab': 'abre «Experimenta» y resuelve los dos retos.',
+  'option-lab': 'mueve el precio y resuelve los dos retos.',
+  'candle-lab': 'abre «Experimenta» y construye las dos velas de los retos.',
+  'scale-lab': 'cambia a la escala que muestra la caída real.',
+  'heikin-lab': 'abre «Experimenta» y cambia al gráfico que filtra el ruido.',
+  'ma-lab': 'abre «Experimenta» y resuelve los dos retos.',
+  'rsi-lab': 'resuelve los dos retos del RSI.',
+  'bollinger-lab': 'encuentra el Squeeze y responde el segundo reto.',
+  'fib-lab': 'abre «Experimenta» y resuelve los dos retos.',
 }
 
 const BLOCK_TASKS: Partial<Record<RichBlock['type'], string>> = {
   cards: 'voltea todas las tarjetas.',
   myths: 'descubre la realidad de cada mito.',
   case: 'descubre todas las señales de alerta.',
+  match: 'une cada concepto con su significado.',
+  sort: 'clasifica todos los casos correctamente.',
+  calc: 'escribe el resultado correcto.',
+  order: 'ordena todos los pasos.',
+  chart: 'toca la vela correcta en la gráfica.',
 }
 
 const EMPTY: StoredProgress = { step: 0, furthest: 0, checks: [], plan: [], self: [] }
@@ -155,7 +171,7 @@ const buildPlayer = (content: RichLessonContent) => {
   return { chapters, steps }
 }
 
-export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, keywords, footer }) => {
+export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, keywords, footer, isDone = false, onOpenWorld }) => {
   const { user } = usePlatform()
   const key = storageKey(user.username, lessonId)
   const { content, failed } = useRichContent(lessonId)
@@ -239,14 +255,20 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
     else if (block.type === 'myths') body = <MythsBlock block={block} onComplete={complete} />
     else if (block.type === 'case') body = <CaseBlock block={block} onComplete={complete} />
     else if (block.type === 'plan') body = <PlanBlock block={block} checked={stored.plan} onToggle={(item) => toggleList('plan', item)} />
+    else if (block.type === 'match') body = <MatchActivity block={block} onComplete={complete} />
+    else if (block.type === 'sort') body = <SortActivity block={block} onComplete={complete} />
+    else if (block.type === 'calc') body = <CalcActivity block={block} onComplete={complete} />
+    else if (block.type === 'order') body = <OrderActivity block={block} onComplete={complete} />
+    else if (block.type === 'chart') body = <ChartActivity block={block} onComplete={complete} />
+    else if (block.type === 'figure') body = <FigureBlock block={block} />
     else if (block.type === 'check') return <ReinforcementCheck key={blockKey} questions={block.questions} onComplete={complete} />
     else if (block.type === 'widget') {
       const Widget = RICH_WIDGETS[block.widget]
-      body = <Widget onComplete={complete} />
+      body = Widget ? <Widget onComplete={complete} /> : null
     }
     if (!GATED.includes(block.type)) return <React.Fragment key={blockKey}>{body}</React.Fragment>
     const done = stored.checks.includes(blockKey)
-    const task = block.type === 'widget' ? WIDGET_TASKS[block.widget] : BLOCK_TASKS[block.type] || ''
+    const task = (block.type === 'widget' ? WIDGET_TASKS[block.widget] : BLOCK_TASKS[block.type]) || 'resuelve los retos de esta actividad.'
     return (
       <div key={blockKey} className="space-y-2.5">
         <div
@@ -309,7 +331,8 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
           )
         })}
       </div>
-      <details className="border border-[var(--rule)] bg-[var(--paper)] px-5 py-4">
+      {content.closing.sources.length > 0 && (
+        <details className="border border-[var(--rule)] bg-[var(--paper)] px-5 py-4">
         <summary className="cursor-pointer text-[15px] font-bold text-[var(--text)]">Fuentes confiables de esta lección</summary>
         <ul className="mt-3 space-y-1.5">
           {content.closing.sources.map((source) => (
@@ -326,7 +349,8 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
             </li>
           ))}
         </ul>
-      </details>
+        </details>
+      )}
     </div>
   )
 
@@ -483,11 +507,17 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
                 </div>
               )}
               {step.kind === 'quiz' && (
-                <div className="mt-6 border-t border-[var(--rule)] pt-5">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule)] pt-5">
                   <button type="button" onClick={() => goTo(index - 1)} className="ed-btn ed-btn-line">
                     <i className="fa-solid fa-arrow-left text-[12px]"></i>
                     Volver al repaso
                   </button>
+                  {onOpenWorld && (
+                    <button type="button" onClick={onOpenWorld} className={`ed-btn ${isDone ? 'ed-btn-primary' : 'ed-btn-line'}`}>
+                      <i className="fa-solid fa-earth-americas text-[13px]"></i>
+                      Volver al mundo
+                    </button>
+                  )}
                 </div>
               )}
             </section>

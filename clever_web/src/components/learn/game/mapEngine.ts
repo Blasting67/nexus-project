@@ -106,6 +106,7 @@ export class MapEngine {
   private picks: THREE.Object3D[] = []
   private labels = new Map<string, HTMLElement>()
   private korLabel: HTMLElement | null = null
+  private fxLabels = new Map<string, { id: string; el: HTMLElement }>()
 
   private course: CourseData = { topics: [], lessons: [], isCourseDone: false }
   private mode: MapMode = 'overworld'
@@ -256,6 +257,15 @@ export class MapEngine {
   setLabel(id: string, el: HTMLElement | null) {
     if (el) this.labels.set(id, el)
     else this.labels.delete(id)
+  }
+
+  setFxLabel(key: string, id: string, el: HTMLElement | null) {
+    if (el) this.fxLabels.set(key, { id, el })
+    else this.fxLabels.delete(key)
+  }
+
+  hasNode(id: string) {
+    return this.nodes.some((n) => n.info.id === id)
   }
 
   setKorLabel(el: HTMLElement | null) {
@@ -1132,6 +1142,16 @@ export class MapEngine {
       }
       el.style.visibility = 'visible'
       el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) translate(-50%, -100%)`
+    })
+    this.fxLabels.forEach(({ id, el }) => {
+      const node = this.nodes.find((n) => n.info.id === id)
+      if (!node) {
+        el.style.visibility = 'hidden'
+        return
+      }
+      const s = this.toScreen(node.pos.clone().add(new THREE.Vector3(0, 0.9, 0)))
+      el.style.visibility = s.behind ? 'hidden' : 'visible'
+      el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) translate(-50%, -50%)`
     })
     if (this.korLabel) {
       const s = this.toScreen(this.kor.root.position.clone().add(new THREE.Vector3(0, 2, 0)))
