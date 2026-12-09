@@ -25,7 +25,7 @@ interface MoreItem {
 const MAIN_ITEMS: NavItem[] = [
   { to: '/', label: 'Inicio', shortLabel: 'Inicio', icon: 'fa-solid fa-house' },
   { to: '/aprender', label: 'Aprender', shortLabel: 'Aprender', icon: 'fa-solid fa-road' },
-  { to: '/analisis', label: 'Análisis Técnico', shortLabel: 'Análisis', icon: 'fa-solid fa-magnifying-glass-chart', locked: true },
+  { to: '/analisis', label: 'Análisis Técnico', shortLabel: 'Análisis', icon: 'fa-solid fa-magnifying-glass-chart' },
 ]
 
 const MORE_ITEMS: MoreItem[] = [

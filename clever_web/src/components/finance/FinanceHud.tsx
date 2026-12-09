@@ -39,13 +39,11 @@ export const FinanceHud: React.FC<{ header: React.ReactNode }> = ({ header }) =>
       firstRender.current = false
       return
     }
-    if (view === 'tools' && nav.focusedTool) return
     const el = contentRef.current
     if (!el) return
     const top = el.getBoundingClientRect().top
     if (top < 0) window.scrollTo({ top: window.scrollY + top - 96, behavior: 'smooth' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, categoryIndex, subtopicIndex])
+  }, [view, categoryIndex, subtopicIndex, nav.focusedTool])
 
   // en móvil las categorías se desplazan de lado: deja visible la seleccionada
   useEffect(() => {
@@ -94,7 +92,7 @@ export const FinanceHud: React.FC<{ header: React.ReactNode }> = ({ header }) =>
 
           <div ref={contentRef} className="min-w-0 scroll-mt-24 lg:col-start-2 lg:row-start-2">
             {view === 'tools' ? (
-              <FinanceTools focusedTool={nav.focusedTool} />
+              <FinanceTools focusedTool={nav.focusedTool} onOpenTool={nav.openTools} />
             ) : (
               <>
                 <FinanceArticle
