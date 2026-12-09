@@ -83,7 +83,7 @@ const HeroBill: React.FC<{ onWave: () => void; wave: number }> = ({ onWave, wave
     </div>
 
     <div className="grid gap-10 px-6 pb-14 pt-12 sm:px-10 lg:grid-cols-[1fr_auto_minmax(300px,380px)] lg:gap-12 lg:px-14 lg:pb-16 lg:pt-14">
-      <div className="flex flex-col">
+      <div data-tour="home-guest-hero" className="flex flex-col">
         <div className="flex items-center gap-3 text-[var(--ink)]">
           <span className="note-wide text-sm font-extrabold">CLEVER</span>
           <span className="h-px w-10 bg-[var(--rule)]"></span>
@@ -148,7 +148,7 @@ const HeroBill: React.FC<{ onWave: () => void; wave: number }> = ({ onWave, wave
 const FirstLessonSection: React.FC = () => (
   <section className="space-y-10">
     <SectionHeading title="Empieza por la primera lección" text="El Tema 1 abre el camino. Crea tu cuenta y da el primer paso." />
-    <Link to="/aprender" className="note-paper note-link group relative isolate grid overflow-hidden rounded-[24px] md:grid-cols-[1fr_auto]">
+    <Link to="/aprender" data-tour="home-guest-first-lesson" className="note-paper note-link group relative isolate grid overflow-hidden rounded-[24px] md:grid-cols-[1fr_auto]">
       <SmallRosette className="pointer-events-none absolute -right-16 -top-16 -z-10 h-64 w-64 opacity-60" />
       <div className="flex flex-col gap-6 p-7 sm:flex-row sm:items-center sm:p-9">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--ink)] text-2xl text-[var(--bg)]">
@@ -196,9 +196,11 @@ const CourseFacts: React.FC = () => (
 )
 
 const CurriculumSection: React.FC = () => (
-  <section id="temario" data-tour="home-topics" className="scroll-mt-28 space-y-10">
-    <SectionHeading title="Lo que vas a dominar" text="Seis temas en orden. Cada uno se apoya en el anterior, de tu primera vela japonesa a las finanzas descentralizadas." />
-    <CourseFacts />
+  <section id="temario" className="scroll-mt-28 space-y-10">
+    <div data-tour="home-topics" className="space-y-8">
+      <SectionHeading title="Lo que vas a dominar" text="Seis temas en orden. Cada uno se apoya en el anterior, de tu primera vela japonesa a las finanzas descentralizadas." />
+      <CourseFacts />
+    </div>
     <ol className="grid gap-5 md:grid-cols-2">
       {COURSE_TOPICS.map((topic, topicIndex) => {
         return (
@@ -260,7 +262,7 @@ const StepsSection: React.FC = () => (
 )
 
 const ClosingNote: React.FC = () => (
-  <section className="note-bill relative isolate overflow-hidden rounded-[28px] bg-[var(--ink)] px-8 py-12 text-[var(--bg)] sm:px-14 sm:py-16">
+  <section data-tour="home-guest-cta" className="note-bill relative isolate overflow-hidden rounded-[28px] bg-[var(--ink)] px-8 py-12 text-[var(--bg)] sm:px-14 sm:py-16">
     <svg viewBox="0 0 320 320" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[460px] w-[460px]" aria-hidden="true">
       <path d={ROSETTE_A} fill="none" stroke="currentColor" strokeWidth="0.6" strokeOpacity="0.35" className="note-rosette" />
     </svg>
@@ -328,7 +330,7 @@ export const HomePage: React.FC = () => {
   )
 
   const DetailsWidget = (
-    <div className="note-paper relative isolate overflow-hidden rounded-[20px] p-6">
+    <div data-tour="home-details" className="note-paper relative isolate overflow-hidden rounded-[20px] p-6">
       <SmallRosette className="pointer-events-none absolute -bottom-10 -right-10 -z-10 h-36 w-36 opacity-60" />
       <div className="note-wide text-[11px] font-extrabold text-[var(--ink)]">FICHA DE LA LECCIÓN {nextLesson.id}</div>
       <h2 className="note-display mt-2 text-xl font-extrabold leading-snug text-[var(--text)]">Lo que vas a lograr</h2>
@@ -416,6 +418,7 @@ export const HomePage: React.FC = () => {
   const mainBlocks: Record<HomeMainSection, React.ReactNode> = {
     lesson: (
     <section
+      data-tour="home-lesson"
       className={`note-bill relative isolate overflow-hidden rounded-[24px] ${lessonBg === 'bill' ? 'note-paper' : lessonBg === 'paper' ? 'border border-[var(--rule)] bg-[var(--surface)]' : 'border border-transparent'}`}
       style={lessonIsDark ? LESSON_DARK_VARS : undefined}
     >
@@ -510,6 +513,7 @@ export const HomePage: React.FC = () => {
         </FitText>
         <button
           type="button"
+          data-tour="home-customize"
           onClick={() => setSearchParams({ estudio: 'inicio' })}
           className="note-btn note-btn-line !h-10 !px-4 text-[14px]"
         >
