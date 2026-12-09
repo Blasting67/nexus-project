@@ -77,7 +77,7 @@ export const RegisterPage: React.FC = () => {
     setHasScrolledToBottom(false)
   }
 
-  // Paso 2: Confirmar lectura y registrar en cleverkor_db
+  // Paso 2: Confirmar lectura y registrar cuenta
   const handleConfirmTermsAndRegister = async () => {
     if (!hasScrolledToBottom || isSubmitting) return
 
@@ -106,7 +106,7 @@ export const RegisterPage: React.FC = () => {
             Crear Cuenta
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Registra tus datos en cleverkor_db para guardar tus avances.
+            Registra tus datos para guardar tus avances.
           </p>
         </div>
 

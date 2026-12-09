@@ -24,7 +24,7 @@ export const PortfolioPage: React.FC<{
           </div>
           <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-alt)] px-4 py-3 text-sm text-[var(--text-muted)]">
             <i className="fa-solid fa-plug-circle-xmark mr-2 text-[var(--danger)]"></i>
-            No pudimos conectar con el servidor del exchange. Revisa que esté encendido e inténtalo de nuevo.
+            No pudimos cargar tu portafolio en este momento. Inténtalo de nuevo.
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             {onRetry && (

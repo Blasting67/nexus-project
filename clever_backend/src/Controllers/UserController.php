@@ -238,10 +238,7 @@ class UserController
             $isUploadPath = is_string($path) && preg_match(self::UPLOAD_PATH_PATTERN, $path);
             $isAvatarPreset = $imageField === 'avatar' && is_string($path) && preg_match(self::AVATAR_PRESET_PATTERN, $path);
             if ($path !== null && !$isUploadPath && !$isAvatarPreset) {
-                $msg = $imageField === 'avatar'
-                    ? 'El campo avatar solo acepta null, preset:<id> o una ruta /uploads/...'
-                    : "El campo {$imageField} solo acepta null o una ruta /uploads/...";
-                Response::error($msg, 422);
+                Response::error('La imagen seleccionada no es valida.', 422);
                 return;
             }
             $sets[] = "{$imageField} = ?";
@@ -312,7 +309,7 @@ class UserController
 
         $uploadDir = $this->uploadDir();
         if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
-            Response::error('No se pudo crear la carpeta de subidas.', 500);
+            Response::error('No se pudo guardar la imagen.', 500);
             return;
         }
 

@@ -260,14 +260,14 @@ export const MarketPage: React.FC<MarketPageProps> = ({
               </div>
               <h3 className="text-sm font-semibold text-[var(--text)]">No se encontraron videojuegos</h3>
               <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto">
-                Prueba con otro término de búsqueda o sincroniza títulos desde IGDB.
+                Prueba con otro término de búsqueda o importa más títulos.
               </p>
               <button
                 onClick={onOpenSync}
                 className="platform-btn-primary text-xs font-medium inline-flex items-center gap-2 mt-2"
               >
                 <i className="fa-solid fa-cloud-arrow-down text-xs"></i>
-                <span>Importar de IGDB</span>
+                <span>Importar títulos</span>
               </button>
             </div>
           ) : viewMode === 'table' ? (

@@ -24,12 +24,12 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   })
 
   if (!res.ok) {
-    let errorDetail = 'Network request failed'
+    let errorDetail = 'No se pudo completar la solicitud. Inténtalo de nuevo.'
     try {
       const errorJson = await res.json()
       errorDetail = errorJson.detail || errorJson.message || errorDetail
     } catch {
-      errorDetail = `${res.status} ${res.statusText}`
+      errorDetail = 'No se pudo completar la solicitud. Inténtalo de nuevo.'
     }
     throw new Error(errorDetail)
   }
