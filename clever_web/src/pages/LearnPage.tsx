@@ -323,7 +323,7 @@ export const LearnPage: React.FC = () => {
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_340px] lg:items-stretch">
-        <main data-tour="learn-map" className="flex min-w-0 flex-col gap-6">
+        <main className="flex min-w-0 flex-col gap-6">
           <div className="border-b border-[var(--rule)] pb-5">
             <div className="flex items-start justify-between gap-4">
               <h2 className="note-display min-w-0 text-[26px] font-black leading-tight text-[var(--text)] sm:text-4xl">Tu mapa de lecciones</h2>
@@ -342,7 +342,7 @@ export const LearnPage: React.FC = () => {
               {completedSet.size} de {totalLessons} lecciones
             </span>
           </div>
-          <div className="relative h-[72vh] min-h-[520px] lg:h-auto lg:flex-1">
+          <div data-tour="learn-map" className="relative h-[72vh] min-h-[520px] lg:h-auto lg:flex-1">
             <div className="absolute inset-0">
               <TradingTrailMap
                 lessons={LESSONS}
@@ -358,7 +358,7 @@ export const LearnPage: React.FC = () => {
         </main>
 
         <aside className="space-y-5">
-          <section className="note-card p-6">
+          <section data-tour="learn-progress" className="note-card p-6">
             <h2 className="note-display text-xl font-extrabold text-[var(--text)]">Tu progreso</h2>
             <div className="mt-4 flex items-baseline justify-between">
               <span className="note-display note-num text-4xl font-black text-[var(--ink)]">{progress}%</span>
@@ -380,7 +380,7 @@ export const LearnPage: React.FC = () => {
             </p>
           </section>
 
-          <section className="note-card p-6">
+          <section data-tour="learn-topics" className="note-card p-6">
             <h2 className="note-display text-xl font-extrabold text-[var(--text)]">Temas del curso</h2>
             <ol className="mt-4 space-y-3">
               {course.topicStats.map(({ topic, done, total }, topicIndex) => {
