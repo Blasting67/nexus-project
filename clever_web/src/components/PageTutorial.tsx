@@ -96,8 +96,8 @@ const TUTORIALS: Record<TutorialPage, { label: string; steps: TutorialStep[] }> 
         target: '[data-tour="learn-hero"]',
       },
       {
-        title: 'Tu mapa de lecciones',
-        text: 'Avanza lección por lección y arrastra el mapa para explorar todo el recorrido. Tu siguiente lección siempre está resaltada.',
+        title: 'Tu mapa de mundos',
+        text: 'Cada tema es un mundo. Mueve a Kor con las flechas o haciendo clic, entra con Enter y sal con Esc. La flecha amarilla marca dónde te toca.',
         target: '[data-tour="learn-map"]',
       },
       {
@@ -121,8 +121,8 @@ const TUTORIALS: Record<TutorialPage, { label: string; steps: TutorialStep[] }> 
         target: '[data-tour="learn-hero"]',
       },
       {
-        title: 'El mapa de lecciones',
-        text: 'Explora el camino tema por tema. Para abrir una lección y guardar tu avance necesitas una cuenta gratis.',
+        title: 'El mapa de mundos',
+        text: 'Pasea con Kor por los mundos del curso. Para jugar una lección y guardar tu avance necesitas una cuenta gratis.',
         target: '[data-tour="learn-map"]',
       },
       {
