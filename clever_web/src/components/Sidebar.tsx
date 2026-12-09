@@ -125,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="w-full platform-btn-primary text-xs"
         >
           <i className="fa-solid fa-cloud-arrow-down text-xs"></i>
-          <span>Base de Datos IGDB</span>
+          <span>Catálogo de juegos</span>
         </button>
       </div>
     </aside>

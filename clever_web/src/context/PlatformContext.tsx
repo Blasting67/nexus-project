@@ -242,7 +242,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(storedUsers))
       localStorage.setItem(STORAGE_KEY_SESSION, backendUser.username)
       setUser(newUser)
-      showToast(`Cuenta registrada en cleverkor_db para ${backendUser.name}`, 'success')
+      showToast(`Cuenta registrada para ${backendUser.name}`, 'success')
       return true
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al registrar cuenta'

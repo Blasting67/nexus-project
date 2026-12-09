@@ -33,7 +33,7 @@ class Database
                 header('Content-Type: application/json');
                 echo json_encode([
                     'success' => false,
-                    'error' => 'Error de conexion con la base de datos: ' . $e->getMessage()
+                    'error' => 'No se pudo completar la solicitud en este momento. Intentalo de nuevo.'
                 ]);
                 exit;
             }

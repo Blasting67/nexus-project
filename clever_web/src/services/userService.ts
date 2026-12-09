@@ -72,11 +72,11 @@ async function userRequest<T>(url: string, options?: RequestInit): Promise<T> {
 
   const json: BackendResponse<T> = await res.json().catch(() => ({
     success: false,
-    error: `${res.status} ${res.statusText}`,
+    error: 'No se pudo completar la solicitud. Inténtalo de nuevo.',
   }))
 
   if (!res.ok || json.success === false) {
-    const errorMsg = json.error || json.message || `Error del servidor (${res.status})`
+    const errorMsg = json.error || json.message || 'Ocurrió un problema. Inténtalo de nuevo.'
     throw new Error(errorMsg)
   }
 

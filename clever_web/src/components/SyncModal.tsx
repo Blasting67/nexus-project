@@ -41,7 +41,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
       await onSync(searchQuery || (query.trim() ? query.trim() : undefined), limit)
       onClose()
     } catch (err: any) {
-      setErrorMsg(err.message || 'Error al sincronizar con IGDB')
+      setErrorMsg(err.message || 'No se pudo importar el catálogo.')
     } finally {
       setIsLoading(false)
     }
@@ -66,7 +66,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
           <h3 className="font-semibold text-sm text-[var(--text)] flex items-center gap-2">
             <i className="fa-solid fa-cloud-arrow-down text-[var(--primary)]"></i>
-            Importar Videojuegos IGDB
+            Importar videojuegos
           </h3>
           <button
             onClick={onClose}
@@ -112,7 +112,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
         <div className="space-y-3">
           <div>
             <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-              Buscar juego en IGDB
+              Buscar videojuego
             </label>
             <input
               type="text"

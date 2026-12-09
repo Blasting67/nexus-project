@@ -31,7 +31,7 @@ export const LoginPage: React.FC = () => {
             Iniciar Sesión
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Accede con tu usuario o correo registrado en cleverkor_db.
+            Accede con tu usuario o correo.
           </p>
         </div>
 
