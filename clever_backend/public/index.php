@@ -36,6 +36,7 @@ if (file_exists($composerAutoload)) {
 
 use CleverBackend\Config\Database;
 use CleverBackend\Config\Env;
+use CleverBackend\Controllers\CustomizationController;
 use CleverBackend\Controllers\UserController;
 use CleverBackend\Router\Router;
 use CleverBackend\Utils\Response;
@@ -70,6 +71,13 @@ $router->get('/api/users', [UserController::class, 'list']);
 
 $router->put('/api/users/{id}', [UserController::class, 'update']);
 $router->post('/api/users/{id}/image', [UserController::class, 'uploadImage']);
+
+$router->get('/api/users/{id}/customization', [CustomizationController::class, 'getByUserId']);
+$router->put('/api/users/{id}/customization', [CustomizationController::class, 'update']);
+$router->post('/api/users/{id}/customization/reset', [CustomizationController::class, 'reset']);
+$router->get('/api/users/{id}/owned-items', [CustomizationController::class, 'listOwnedItems']);
+$router->post('/api/users/{id}/owned-items', [CustomizationController::class, 'addOwnedItem']);
+$router->delete('/api/users/{id}/owned-items/{itemKey}', [CustomizationController::class, 'removeOwnedItem']);
 
 $router->get('/api/assets', function () {
     Response::json([]);

@@ -1,11 +1,15 @@
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
-export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost'
 
 export const USER_ENDPOINTS = {
   HEALTH: `${BACKEND_URL}/api/health`,
   USERS: `${BACKEND_URL}/api/users`,
   LOGIN: `${BACKEND_URL}/api/users/login`,
   USER_DETAIL: (id: number | string) => `${BACKEND_URL}/api/users/${id}`,
+  CUSTOMIZATION: (id: number | string) => `${BACKEND_URL}/api/users/${id}/customization`,
+  CUSTOMIZATION_RESET: (id: number | string) => `${BACKEND_URL}/api/users/${id}/customization/reset`,
+  OWNED_ITEMS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/owned-items`,
+  OWNED_ITEM: (id: number | string, key: string) => `${BACKEND_URL}/api/users/${id}/owned-items/${encodeURIComponent(key)}`,
 }
 
 export const ENDPOINTS = {

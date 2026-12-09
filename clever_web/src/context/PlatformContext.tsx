@@ -1,7 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ACHIEVEMENTS, MENTOR_KNOWLEDGE, MISSIONS_BY_CATEGORY, MODULES_BY_CATEGORY } from '../data/catalog'
 import type { DiagnosticResult, MentorMessage, UserProfile } from '../types/platform'
 import { userService } from '../services/userService'
+import { syncProfileCustomization } from '../services/profileCustomizationService'
 
 interface ToastItem {
   id: string
@@ -169,6 +170,28 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [user])
 
+  useEffect(() => {
+    if (user.id && !user.isGuest) {
+      syncProfileCustomization(user.id, user.username).catch(() => undefined)
+    }
+  }, [user.id, user.username, user.isGuest])
+
+  const userRef = useRef(user)
+  userRef.current = user
+
+  const pushUserFields = useCallback((updates: Partial<UserProfile>) => {
+    const current = userRef.current
+    if (!current.id || current.isGuest) return
+    const payload: Record<string, unknown> = {}
+    if (typeof updates.name === 'string' && updates.name.trim()) payload.name = updates.name
+    if (typeof updates.bio === 'string') payload.bio = updates.bio
+    if (typeof updates.goal === 'string') payload.goal = updates.goal
+    if (typeof updates.theme === 'string') payload.theme = updates.theme
+    if (typeof updates.accentColor === 'string') payload.accentColor = updates.accentColor
+    if (Object.keys(payload).length === 0) return
+    userService.updateUser(current.id, payload).catch(() => undefined)
+  }, [])
+
   const login = useCallback(async (identifier: string, pass: string): Promise<boolean> => {
     try {
       const backendUser = await userService.loginUser({ identifier, password: pass })
@@ -176,11 +199,15 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const existing = storedUsers[backendUser.username] || createNewUser(backendUser.name, backendUser.username, backendUser.email, pass)
       const mergedUser: UserProfile = {
         ...existing,
+        id: backendUser.id,
         name: backendUser.name,
         username: backendUser.username,
         email: backendUser.email,
         avatar: backendUser.avatar || existing.avatar,
-        theme: backendUser.theme || existing.theme || 'light',
+        bio: backendUser.bio ?? existing.bio,
+        goal: backendUser.goal || existing.goal,
+        accentColor: backendUser.accent_color || existing.accentColor,
+        theme: (backendUser.theme && backendUser.theme !== 'default' ? backendUser.theme : existing.theme) || 'light',
         isGuest: false,
       }
       storedUsers[backendUser.username] = mergedUser
@@ -207,8 +234,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const storedUsers: Record<string, UserProfile> = JSON.parse(localStorage.getItem(STORAGE_KEY_USERS) || '{}')
       const newUser: UserProfile = {
         ...createNewUser(backendUser.name, backendUser.username, backendUser.email, pass),
+        id: backendUser.id,
         avatar: backendUser.avatar || null,
-        theme: backendUser.theme || 'light',
+        theme: backendUser.theme && backendUser.theme !== 'default' ? backendUser.theme : 'light',
       }
       storedUsers[backendUser.username] = newUser
       localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(storedUsers))
@@ -323,7 +351,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const updateUserProfile = useCallback((updates: Partial<UserProfile>) => {
     setUser((prev) => ({ ...prev, ...updates }))
-  }, [])
+    pushUserFields(updates)
+  }, [pushUserFields])
 
   const addCommunityPost = useCallback((catId: string, text: string) => {
     const newPost = {
@@ -395,13 +424,15 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const setTheme = useCallback((theme: string) => {
     setUser((prev) => ({ ...prev, theme }))
+    pushUserFields({ theme })
     showToast(`Tema: ${theme}`, 'info')
-  }, [showToast])
+  }, [pushUserFields, showToast])
 
   const setAccentColor = useCallback((color: string) => {
     setUser((prev) => ({ ...prev, accentColor: color }))
+    pushUserFields({ accentColor: color })
     showToast('Color de acento aplicado', 'info')
-  }, [showToast])
+  }, [pushUserFields, showToast])
 
   const value = useMemo(
     () => ({
