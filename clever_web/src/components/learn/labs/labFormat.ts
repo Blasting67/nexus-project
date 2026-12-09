@@ -1,6 +1,7 @@
 export const LAB_STYLES = `
 .lab-root{--good:color-mix(in srgb,#15803d 82%,var(--text));--bad:color-mix(in srgb,#c2410c 30%,#be123c);--warn:color-mix(in srgb,#b45309 85%,var(--text))}
 :root:is([data-theme="dark"],[data-theme="terminal"],[data-theme="aurora"],[data-theme="neon"],[data-theme="sunset"],[data-theme="ocean"]) .lab-root{--good:#4ade80;--bad:#fb7185;--warn:#fbbf24}
+.lab-math{font-family:"Cambria Math",Cambria,Georgia,"Times New Roman",serif;letter-spacing:.005em}
 .lab-anim{transition:all .55s cubic-bezier(.23,1,.32,1)}
 .lab-line{transition:background-color .25s,color .25s,border-color .25s}
 .lab-pop{animation:lab-pop .5s cubic-bezier(.23,1,.32,1) both}

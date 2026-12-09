@@ -5,8 +5,13 @@ import { COURSE_ID, COURSE_LESSONS, COURSE_NAME, COURSE_TOPICS, TOTAL_LESSONS, g
 import { GuestSignupGate } from '../components/GuestSignupGate'
 import { TradingTrailMap, type TrailLessonStatus, type TrailScene } from '../components/learn/TradingTrailMap'
 import { LessonView } from '../components/learn/LessonView'
+import { LessonDoneModal } from '../components/learn/LessonDoneModal'
+import type { QuizPassResult } from '../data/quiz/quizTypes'
 import { useProfileCustomization } from '../services/profileCustomizationService'
 import { Microtext, NOTE_STYLES, ROSETTE_SMALL, Rosette, SmallRosette } from '../components/note/NoteKit'
+import { QuizFlow } from '../components/quiz/QuizFlow'
+import { LESSON_QUIZ_PASS, LESSON_QUIZ_SIZE, TOPIC_EXAM_PASS, TOPIC_EXAM_SIZE, lessonHasQuiz, loadLessonBank, loadTopicBank, topicHasBank } from '../data/quiz/quizEngine'
+import { PREVIEW_TOPIC, isPreviewTopic } from '../data/previewMode'
 
 const STAGES = COURSE_TOPICS.map((topic) => ({ title: topic.shortTitle, objective: topic.summary }))
 
@@ -21,6 +26,8 @@ const LESSON_SCENES: Record<string, TrailScene> = {
   '5.5': 'backtest',
 }
 
+const LESSON_TITLES: Record<string, string> = Object.fromEntries(COURSE_LESSONS.map((lesson) => [lesson.id, lesson.title]))
+
 const WORLD_PHRASES: Record<string, string> = { city: 'la ciudad', candles: 'el Valle de las velas', island: 'la Isla del tesoro' }
 
 const LESSONS = COURSE_LESSONS.map((lesson) => ({
@@ -32,7 +39,7 @@ const LESSONS = COURSE_LESSONS.map((lesson) => ({
 
 const SURVEY_NEXT_STEPS = ['Repasarlo', 'Aplicarlo en un ejemplo', 'Continuar con el siguiente tema']
 
-type View = 'path' | 'lesson'
+type View = 'path' | 'lesson' | 'exam'
 type LessonStatus = TrailLessonStatus
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -72,9 +79,10 @@ const ProgressSeal: React.FC<{ done: number; total: number }> = ({ done, total }
   )
 }
 
-const TopicDoneModal: React.FC<{ topicIndex: number; onClose: () => void }> = ({ topicIndex, onClose }) => {
+const TopicDoneModal: React.FC<{ topicIndex: number; onClose: () => void; onExam: () => void; examPassed: boolean }> = ({ topicIndex, onClose, onExam, examPassed }) => {
   const topic = COURSE_TOPICS[topicIndex]
   const nextTopic = COURSE_TOPICS[topicIndex + 1]
+  const hasExam = topicHasBank(topic.number) && !examPassed
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(5,10,20,0.55)] p-4 backdrop-blur-[3px]" role="presentation" onClick={onClose}>
       <section
@@ -94,12 +102,22 @@ const TopicDoneModal: React.FC<{ topicIndex: number; onClose: () => void }> = ({
         <div className="note-wide mt-5 text-xs font-extrabold text-[var(--ink)]">TEMA {topic.number} TERMINADO</div>
         <h2 id="learn-topic-title" className="note-display mt-2 text-3xl font-black leading-tight text-[var(--text)]">{topic.shortTitle}</h2>
         <p className="mt-3 text-base leading-relaxed text-[var(--text-muted)]">
-          {nextTopic ? `Completaste las ${topic.lessons.length} lecciones de este tema. Lo que sigue: ${nextTopic.title}.` : 'Terminaste todos los temas del curso. Puedes repasar cualquier lección cuando quieras.'}
+          {hasExam
+            ? `Completaste las ${topic.lessons.length} lecciones. Para cerrar el tema presenta el examen: ${TOPIC_EXAM_SIZE} preguntas de todo el tema y necesitas ${TOPIC_EXAM_PASS} correctas.`
+            : nextTopic
+              ? `Completaste las ${topic.lessons.length} lecciones de este tema. Lo que sigue: ${nextTopic.title}.`
+              : 'Terminaste todos los temas del curso. Puedes repasar cualquier lección cuando quieras.'}
         </p>
-        <div className="mt-7">
-          <button type="button" onClick={onClose} className="note-btn note-btn-ink w-full">
-            {nextTopic ? 'Seguir con el siguiente tema' : 'Volver al camino'}
-            <i className="fa-solid fa-arrow-right text-sm"></i>
+        <div className="mt-7 grid gap-3">
+          {hasExam && (
+            <button type="button" onClick={onExam} className="note-btn note-btn-ink w-full">
+              <i className="fa-solid fa-graduation-cap text-sm"></i>
+              Presentar el examen del tema
+            </button>
+          )}
+          <button type="button" onClick={onClose} className={`note-btn w-full ${hasExam ? 'note-btn-line' : 'note-btn-ink'}`}>
+            {hasExam ? 'Más tarde' : nextTopic ? 'Seguir con el siguiente tema' : 'Volver al camino'}
+            {!hasExam && <i className="fa-solid fa-arrow-right text-sm"></i>}
           </button>
         </div>
       </section>
@@ -114,18 +132,21 @@ export const LearnPage: React.FC = () => {
 
   const [isGuestGateOpen, setIsGuestGateOpen] = useState(isGuest)
   const [finishedTopic, setFinishedTopic] = useState<number | null>(null)
+  const [celebration, setCelebration] = useState<(QuizPassResult & { lesson: number }) | null>(null)
   const [surveyClarity, setSurveyClarity] = useState<number | null>(null)
   const [surveyNextStep, setSurveyNextStep] = useState('')
 
   const requestedView = searchParams.get('view')
   const requestedLesson = Number.parseInt(searchParams.get('nivel') || '1', 10)
   const lesson = Number.isFinite(requestedLesson) ? Math.min(Math.max(requestedLesson - 1, 0), LESSONS.length - 1) : 0
-  const view: View = requestedView === 'lesson' && !isGuest ? 'lesson' : 'path'
+  const requestedTopic = Number.parseInt(searchParams.get('tema') || '0', 10)
+  const view: View = requestedView === 'lesson' && !isGuest ? 'lesson' : requestedView === 'exam' && !isGuest && topicHasBank(requestedTopic) ? 'exam' : 'path'
 
-  const goTo = (next: View, options: { lessonIndex?: number; replace?: boolean } = {}) => {
+  const goTo = (next: View, options: { lessonIndex?: number; replace?: boolean; topic?: number } = {}) => {
     const params: Record<string, string> = {}
     if (next !== 'path') params.view = next
     if (next === 'lesson') params.nivel = String((options.lessonIndex ?? 0) + 1)
+    if (next === 'exam') params.tema = String(options.topic ?? 1)
     setSearchParams(params, { replace: options.replace ?? false })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -144,8 +165,19 @@ export const LearnPage: React.FC = () => {
   const resumeIndex = course.resumeIndex
   const isCourseDone = course.isDone
 
+  const quizProgress = user.quizProgress
+  const examPassed = (topicNumber: number) => Boolean(quizProgress?.topics[String(topicNumber)]?.passed)
+  const blockedByExam = (index: number) => {
+    const entry = COURSE_LESSONS[index]
+    if (entry.topicIndex === 0 || isPreviewTopic(entry.topicNumber)) return false
+    const previous = COURSE_TOPICS[entry.topicIndex - 1]
+    return topicHasBank(previous.number) && !examPassed(previous.number)
+  }
+
   const statusOf = (index: number): LessonStatus => {
     if (completedSet.has(index)) return 'completed'
+    if (blockedByExam(index)) return 'locked'
+    if (isPreviewTopic(COURSE_LESSONS[index].topicNumber)) return index === resumeIndex ? 'current' : 'available'
     if (index === resumeIndex) return 'current'
     if (index === resumeIndex + 1) return 'available'
     return 'locked'
@@ -158,7 +190,29 @@ export const LearnPage: React.FC = () => {
       setIsGuestGateOpen(true)
       return
     }
+    if (!completedSet.has(index) && blockedByExam(index)) {
+      const previous = COURSE_TOPICS[COURSE_LESSONS[index].topicIndex - 1]
+      showToast(`Aprueba el examen del Tema ${previous.number} para continuar.`, 'info')
+      goTo('exam', { topic: previous.number })
+      return
+    }
     goTo('lesson', { lessonIndex: index })
+  }
+
+  const openExam = (topicNumber: number) => {
+    if (isGuest) {
+      setIsGuestGateOpen(true)
+      return
+    }
+    setFinishedTopic(null)
+    goTo('exam', { topic: topicNumber })
+  }
+
+  function markLessonDone(index: number) {
+    const finished = user.moduleProgress[COURSE_ID] || []
+    if (finished.includes(index)) return
+    completeModule(COURSE_ID, index)
+    logActivity(`Lección completada: ${COURSE_LESSONS[index].id} ${COURSE_LESSONS[index].title}`)
   }
 
   function completeCurrentLesson() {
@@ -273,11 +327,125 @@ export const LearnPage: React.FC = () => {
       </section>
     )
 
+    const continueAfterQuiz = () => {
+      if (isTopicClosing || lesson >= totalLessons - 1) {
+        setFinishedTopic(current.topicIndex)
+        openPath(true)
+        return
+      }
+      openLesson(lesson + 1)
+    }
+
+    const quiz = lessonHasQuiz(current.id) ? (
+      <QuizFlow
+        key={current.id}
+        scope="lesson"
+        recordKey={current.id}
+        title={`Quiz de la lección ${current.id}`}
+        heading="Demuestra lo que aprendiste"
+        text={`Responde ${LESSON_QUIZ_SIZE} preguntas elegidas al azar del banco de la lección. Cada intento trae preguntas distintas y equilibradas entre conceptos, cálculos, verdadero o falso y casos prácticos. Necesitas ${LESSON_QUIZ_PASS} correctas para completar la lección.`}
+        size={LESSON_QUIZ_SIZE}
+        pass={LESSON_QUIZ_PASS}
+        feedback="instant"
+        loadPool={() => loadLessonBank(current.id)}
+        lessonTitles={LESSON_TITLES}
+        continueLabel={isTopicClosing ? 'Cerrar el tema' : 'Ir a la siguiente lección'}
+        onPassed={(result) => {
+          markLessonDone(lesson)
+          setCelebration({ ...result, lesson })
+        }}
+        onContinue={continueAfterQuiz}
+        onReview={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      />
+    ) : null
+
     return (
       <>
         <style>{NOTE_STYLES}</style>
-        <LessonView key={current.id} lesson={current} isDone={isLessonDone} onOpenPath={() => openPath()} footer={survey} />
+        <LessonView key={current.id} lesson={current} isDone={isLessonDone} onOpenPath={() => openPath()} footer={quiz || survey} footerLabel={quiz ? 'Quiz final' : undefined} />
+        {celebration && celebration.lesson === lesson && (
+          <LessonDoneModal
+            lesson={current}
+            nextLesson={COURSE_LESSONS[lesson + 1] || null}
+            score={celebration.score}
+            total={celebration.total}
+            attempt={celebration.attempt}
+            topicNumber={current.topicNumber}
+            topicDone={COURSE_LESSONS.filter((item) => item.topicIndex === current.topicIndex && (completedSet.has(item.index) || item.index === lesson)).length}
+            topicTotal={COURSE_LESSONS.filter((item) => item.topicIndex === current.topicIndex).length}
+            onStay={() => setCelebration(null)}
+            onNext={() => {
+              setCelebration(null)
+              continueAfterQuiz()
+            }}
+          />
+        )}
       </>
+    )
+  }
+
+  if (view === 'exam') {
+    const topicIndex = COURSE_TOPICS.findIndex((topic) => topic.number === requestedTopic)
+    const topic = COURSE_TOPICS[topicIndex]
+    const topicLessons = COURSE_LESSONS.filter((item) => item.topicIndex === topicIndex)
+    const pending = topicLessons.filter((item) => !completedSet.has(item.index))
+    const unlocked = pending.length === 0 || isPreviewTopic(topic.number)
+    const nextTopic = COURSE_TOPICS[topicIndex + 1]
+    return (
+      <div className="note-home mx-auto max-w-6xl py-6">
+        <div className="mx-auto max-w-4xl space-y-6 lg:pr-28">
+          <style>{NOTE_STYLES}</style>
+          <nav aria-label="Ruta" className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">
+            <button type="button" onClick={() => openPath()} className="font-semibold transition-colors hover:text-[var(--ink)]">
+              Aprender
+            </button>
+            <i className="fa-solid fa-chevron-right text-[10px] text-[var(--text-dim)]"></i>
+            <span>
+              Tema {topic.number} · {topic.shortTitle}
+            </span>
+            <i className="fa-solid fa-chevron-right text-[10px] text-[var(--text-dim)]"></i>
+            <span>Examen</span>
+          </nav>
+          {unlocked ? (
+            <QuizFlow
+              key={topic.number}
+              scope="topic"
+              recordKey={String(topic.number)}
+              title={`Examen del Tema ${topic.number}`}
+              heading={topic.shortTitle}
+              text={`${TOPIC_EXAM_SIZE} preguntas de las ${topicLessons.length} lecciones del tema, repartidas por igual entre lecciones y tipos de pregunta. Necesitas ${TOPIC_EXAM_PASS} correctas para cerrar el tema${nextTopic ? ' y abrir el siguiente' : ''}. Si no apruebas, repasa lo que fallaste y vuelve a intentarlo con preguntas nuevas.`}
+              size={TOPIC_EXAM_SIZE}
+              pass={TOPIC_EXAM_PASS}
+              feedback="end"
+              loadPool={() => loadTopicBank(topic.number)}
+              lessonTitles={LESSON_TITLES}
+              continueLabel={nextTopic ? `Ir al Tema ${nextTopic.number}` : 'Volver al camino'}
+              onPassed={() => logActivity(`Examen aprobado: Tema ${topic.number}`)}
+              onContinue={() => openPath()}
+              onReview={(lessonId) => openLesson(COURSE_LESSONS.findIndex((item) => item.id === lessonId))}
+            />
+          ) : (
+            <section className="note-paper rounded-[28px] p-7 sm:p-9">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ink)] text-[18px] text-[var(--bg)]">
+                <i className="fa-solid fa-lock"></i>
+              </span>
+              <h1 className="note-display mt-4 text-3xl font-black text-[var(--text)]">Termina el tema para presentar el examen</h1>
+              <p className="mt-2 text-[16px] text-[var(--text-muted)]">Te faltan estas lecciones:</p>
+              <ul className="mt-4 space-y-2">
+                {pending.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => openLesson(item.index)} className="note-card note-link flex w-full items-center gap-3 p-4 text-left">
+                      <span className="note-num note-display text-[15px] font-extrabold text-[var(--ink)]">{item.id}</span>
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[var(--text)]">{item.title}</span>
+                      <i className="fa-solid fa-arrow-right text-[12px] text-[var(--text-muted)]"></i>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
     )
   }
 
@@ -321,6 +489,28 @@ export const LearnPage: React.FC = () => {
           </div>
         </div>
       </header>
+
+      {PREVIEW_TOPIC !== null && !isGuest && (
+        <section className="note-card flex flex-wrap items-center gap-4 border-dashed p-5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--rule)] text-[var(--ink)]">
+            <i className="fa-solid fa-flask-vial"></i>
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="note-display text-[17px] font-extrabold text-[var(--text)]">Modo prueba: Tema {PREVIEW_TOPIC} abierto</div>
+            <p className="text-[14px] text-[var(--text-muted)]">Solo aparece con pnpm dev. En producción el tema se abre en orden.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {COURSE_LESSONS.filter((item) => item.topicNumber === PREVIEW_TOPIC).map((item) => (
+              <button key={item.id} type="button" onClick={() => goTo('lesson', { lessonIndex: item.index })} className="rounded-full border border-[var(--rule)] px-3.5 py-2 text-[14px] font-bold text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
+                {item.id}
+              </button>
+            ))}
+            <button type="button" onClick={() => openExam(PREVIEW_TOPIC as number)} className="rounded-full bg-[var(--ink)] px-3.5 py-2 text-[14px] font-bold text-[var(--bg)]">
+              Examen del tema
+            </button>
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-10 lg:grid-cols-[1fr_340px] lg:items-stretch">
         <main data-tour="learn-map" className="flex min-w-0 flex-col gap-6">
@@ -402,14 +592,48 @@ export const LearnPage: React.FC = () => {
                         <span className="block h-full rounded-full bg-[var(--ink)]" style={{ width: `${(done / total) * 100}%` }}></span>
                       </span>
                     </span>
-                    <span className="note-num shrink-0 text-xs text-[var(--text-muted)]">
-                      {done}/{total}
-                    </span>
+                    {topicHasBank(topic.number) && (done === total || isPreviewTopic(topic.number)) ? (
+                      <button
+                        type="button"
+                        onClick={() => openExam(topic.number)}
+                        aria-label={`Examen del Tema ${topic.number}`}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold ${examPassed(topic.number) ? 'bg-[var(--ink)] text-[var(--bg)]' : 'border border-[var(--ink)] text-[var(--ink)]'}`}
+                      >
+                        <i className={`fa-solid ${examPassed(topic.number) ? 'fa-check' : 'fa-graduation-cap'} text-[10px]`}></i>
+                        Examen
+                      </button>
+                    ) : (
+                      <span className="note-num shrink-0 text-xs text-[var(--text-muted)]">
+                        {done}/{total}
+                      </span>
+                    )}
                   </li>
                 )
               })}
             </ol>
           </section>
+
+          {!isGuest && user.diagnostico?.topics && (
+            <section className="note-card p-6">
+              <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">TU DIAGNÓSTICO</div>
+              <div className="mt-1 flex items-baseline justify-between gap-3">
+                <span className="note-display text-2xl font-black text-[var(--text)]">{user.diagnostico.level}</span>
+                <span className="note-num text-sm font-semibold text-[var(--text-muted)]">{user.diagnostico.knowledge}% de dominio</span>
+              </div>
+              <div className="mt-3 flex gap-1" aria-hidden="true">
+                {user.diagnostico.topics.map((item) => (
+                  <span key={item.topic} className="h-2 flex-1 rounded-full" style={{ background: item.correct / item.total >= 0.67 ? 'var(--ink)' : item.correct / item.total >= 0.34 ? 'color-mix(in srgb,var(--ink) 45%,var(--paper-2))' : 'var(--paper-2)' }}></span>
+                ))}
+              </div>
+              <p className="mt-3 text-[14.5px] leading-relaxed text-[var(--text-muted)]">
+                Pon atención desde la lección {COURSE_LESSONS[user.diagnostico.startLesson || 0]?.id}: ahí empiezan los temas que aún no dominas.
+              </p>
+              <Link to="/diagnostico" className="mt-3 inline-flex items-center gap-2 text-[14px] font-bold text-[var(--ink)]">
+                Repetir diagnóstico
+                <i className="fa-solid fa-arrow-right text-[11px]"></i>
+              </Link>
+            </section>
+          )}
 
           <section className="note-paper relative isolate overflow-hidden rounded-[20px] p-6">
             <SmallRosette className="pointer-events-none absolute -bottom-10 -right-10 -z-10 h-36 w-36 opacity-50" />
@@ -424,7 +648,14 @@ export const LearnPage: React.FC = () => {
         </aside>
       </div>
 
-      {finishedTopic !== null && <TopicDoneModal topicIndex={finishedTopic} onClose={() => setFinishedTopic(null)} />}
+      {finishedTopic !== null && (
+        <TopicDoneModal
+          topicIndex={finishedTopic}
+          examPassed={examPassed(COURSE_TOPICS[finishedTopic].number)}
+          onExam={() => openExam(COURSE_TOPICS[finishedTopic].number)}
+          onClose={() => setFinishedTopic(null)}
+        />
+      )}
       {isGuest && isGuestGateOpen && <GuestSignupGate onClose={() => setIsGuestGateOpen(false)} />}
     </div>
   )

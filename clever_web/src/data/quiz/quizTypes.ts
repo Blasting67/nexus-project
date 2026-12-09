@@ -55,3 +55,9 @@ export const KIND_ICONS: Record<QuizKind, string> = {
   truefalse: 'fa-solid fa-scale-balanced',
   case: 'fa-solid fa-user-tie',
 }
+
+export interface QuizPassResult {
+  score: number
+  total: number
+  attempt: number
+}
