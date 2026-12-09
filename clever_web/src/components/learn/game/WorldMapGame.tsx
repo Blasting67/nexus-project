@@ -49,7 +49,61 @@ interface SavedSpot {
   done: number
   /** Kor estaba en la meta del mundo (p. ej. fue al examen) */
   goal?: boolean
+  statuses?: string
 }
+
+interface UnlockFx {
+  id: string
+  kind: 'star' | 'unlock'
+  label: string
+}
+
+const buildCourse = (lessons: GameLesson[], stages: { title: string }[], statuses: NodeStatus[], isCourseDone: boolean): CourseData => {
+  const topics = stages.map((stage, t) => {
+    const st = lessons.map((lesson, i) => ({ lesson, i })).filter((item) => item.lesson.stageIndex === t).map((item) => statuses[item.i])
+    const done = st.filter((x) => x === 'completed').length
+    const status: NodeStatus = st.length && done === st.length ? 'completed' : st.includes('current') ? 'current' : st.some((x) => x !== 'locked') ? 'available' : 'locked'
+    return { title: stage.title, status, done, total: st.length }
+  })
+  return {
+    topics,
+    lessons: lessons.map((lesson, i) => ({ title: lesson.title, code: lesson.code || String(i + 1), topicIndex: lesson.stageIndex, status: statuses[i] })),
+    isCourseDone,
+  }
+}
+
+const parseStatuses = (raw: string | undefined, length: number): NodeStatus[] | null => {
+  if (!raw) return null
+  const list = raw.split(',') as NodeStatus[]
+  const valid = ['completed', 'current', 'available', 'locked']
+  return list.length === length && list.every((item) => valid.includes(item)) ? list : null
+}
+
+const UNLOCK_STYLES = `
+.map-fx{position:absolute;left:0;top:0;pointer-events:none;z-index:15;will-change:transform}
+.map-fx-ring{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:9999px;border:4px solid #ffd23f;opacity:0;animation:map-fx-ring 1s cubic-bezier(.2,.8,.2,1) .3s both}
+.map-fx-ring.is-late{animation-delay:.7s}
+.map-fx-lock{position:relative;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:9999px;border:3px solid #fff;background:#475569;color:#fff;font-size:19px;box-shadow:0 10px 22px -8px rgba(0,0,0,.6);animation:map-fx-lock 1.5s cubic-bezier(.3,.7,.3,1) both}
+.map-fx-lock .fa-lock-open{position:absolute;opacity:0;animation:map-fx-open .2s ease-out .68s both}
+.map-fx-lock .fa-lock{animation:map-fx-shake .6s ease-in-out both,map-fx-hide .01s linear .68s both}
+.map-fx-star{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:9999px;border:3px solid #fff;background:#ffd23f;color:#1f2937;font-size:19px;box-shadow:0 10px 22px -8px rgba(0,0,0,.6);animation:map-fx-pop 1.3s cubic-bezier(.3,1.4,.4,1) both}
+.map-fx-spark{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:2px;box-shadow:0 0 0 2px #fff;background:#ffd23f;opacity:0;animation:map-fx-spark .9s ease-out .68s both}
+.map-fx-tag{position:absolute;left:50%;top:-14px;transform:translate(-50%,-100%);white-space:nowrap;border:2px solid #111827;background:#fff;color:#111827;font-size:12.5px;font-weight:800;padding:3px 9px;opacity:0;animation:map-fx-tag 1.9s ease-out .5s both}
+@keyframes map-fx-shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-16deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+@keyframes map-fx-hide{to{opacity:0}}
+@keyframes map-fx-open{from{opacity:0;transform:translateY(4px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes map-fx-lock{0%{transform:scale(.6);opacity:0;background:#475569}10%{transform:scale(1.08);opacity:1}40%{transform:scale(1);opacity:1;background:#475569}48%{transform:scale(1.25);opacity:1;background:#16a34a}70%{transform:scale(1);opacity:1;background:#16a34a}100%{transform:translateY(-34px) scale(.6);opacity:0;background:#16a34a}}
+@keyframes map-fx-pop{0%{transform:scale(0) rotate(-30deg);opacity:0}30%{transform:scale(1.25) rotate(8deg);opacity:1}55%{transform:scale(1) rotate(0);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:translateY(-30px) scale(.8);opacity:0}}
+@keyframes map-fx-ring{0%{transform:scale(.4);opacity:0}8%{opacity:.95}100%{transform:scale(2.6);opacity:0}}
+@keyframes map-fx-spark{0%{transform:translate(0,0) rotate(0) scale(1);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.3);opacity:0}}
+@keyframes map-fx-tag{0%{opacity:0;transform:translate(-50%,-80%)}15%{opacity:1;transform:translate(-50%,-100%)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-130%)}}
+@media (prefers-reduced-motion:reduce){.map-fx *{animation-duration:.01s!important;animation-delay:0s!important}}
+`
+
+const SPARKS = Array.from({ length: 10 }, (_, k) => {
+  const angle = (k / 10) * Math.PI * 2
+  return { dx: `${Math.round(Math.cos(angle) * 58)}px`, dy: `${Math.round(Math.sin(angle) * 58)}px`, color: k % 2 ? '#ffd23f' : '#38bdf8' }
+})
 
 const STORAGE_KEY = 'clever:mapa-mundos:v1'
 
@@ -153,30 +207,20 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
   const [hovered, setHovered] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [effects, setEffects] = useState<(UnlockFx & { key: number })[]>([])
+  const introRef = useRef(false)
 
   // ---------- Datos del curso para el motor ----------
   const statuses = lessons.map((_, i) => statusOf(i))
   const signature = statuses.join(',')
 
-  const course: CourseData = useMemo(() => {
-    const topics = stages.map((stage, t) => {
-      const own = lessons.map((lesson, i) => ({ lesson, i })).filter((item) => item.lesson.stageIndex === t)
-      const st = own.map((item) => statuses[item.i])
-      const done = st.filter((s) => s === 'completed').length
-      const status: NodeStatus =
-        st.length && done === st.length ? 'completed' : st.includes('current') ? 'current' : st.some((s) => s !== 'locked') ? 'available' : 'locked'
-      return { title: stage.title, status, done, total: st.length }
-    })
-    return {
-      topics,
-      lessons: lessons.map((lesson, i) => ({ title: lesson.title, code: lesson.code || String(i + 1), topicIndex: lesson.stageIndex, status: statuses[i] })),
-      isCourseDone,
-    }
-    // signature resume statuses (statusOf cambia de identidad en cada render)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, stages, lessons, isCourseDone])
+  const course: CourseData = useMemo(
+    () => buildCourse(lessons, stages, signature.split(',') as NodeStatus[], isCourseDone),
+    [signature, stages, lessons, isCourseDone],
+  )
 
   const courseRef = useLatest(course)
+  const signatureRef = useLatest(signature)
   const completedRef = useLatest(completedCount)
   const openLessonRef = useLatest(onOpenLesson)
   const topicGoalRef = useLatest(topicGoal)
@@ -262,7 +306,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       return
     }
     if (action.type === 'lesson') {
-      writeSpot({ topic: engine.currentTopic, lesson: action.lessonIndex, done: completedRef.current })
+      writeSpot({ topic: engine.currentTopic, lesson: action.lessonIndex, done: completedRef.current, statuses: signatureRef.current })
       engine.cheer()
       if (!reduced) await wait(450)
       openLessonRef.current(action.lessonIndex)
@@ -271,7 +315,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
     if (action.type === 'exit') {
       const goal = action.cleared ? topicGoalRef.current?.(action.topicIndex) : null
       if (goal) {
-        writeSpot({ topic: engine.currentTopic, lesson: null, done: completedRef.current, goal: true })
+        writeSpot({ topic: engine.currentTopic, lesson: null, done: completedRef.current, goal: true, statuses: signatureRef.current })
         engine.cheer()
         if (!reduced) await wait(450)
         goal.onEnter()
@@ -288,7 +332,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
         }
       }
     }
-  }, [iris, reduced, showToast, focusFor, completedRef, courseRef, openLessonRef, topicGoalRef])
+  }, [iris, reduced, showToast, focusFor, completedRef, courseRef, openLessonRef, topicGoalRef, signatureRef])
 
   const back = useCallback(async () => {
     const engine = engineRef.current
@@ -328,7 +372,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
           onFocus: (node, moving) => {
             setFocus({ node, moving })
             if (!moving) {
-              writeSpot({ topic: engine.currentTopic, lesson: node.lessonIndex, done: completedRef.current })
+              writeSpot({ topic: engine.currentTopic, lesson: node.lessonIndex, done: completedRef.current, statuses: signatureRef.current })
               if (pendingEnterRef.current) {
                 pendingEnterRef.current = false
                 window.setTimeout(() => enterRef.current(), 220)
@@ -347,9 +391,6 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
     engineRef.current = engine
     engine.clickHandler = (id) => clickRef.current(id)
     engine.setKorLabel(bubbleRef.current)
-    engine.setCourse(courseRef.current)
-
-    // ¿Dónde aparece Kor? Donde lo dejaste; y si completaste algo, festeja y avanza solo.
     const c = courseRef.current
     const resume = resumeRef.current
     const resumeTopic = c.lessons[resume]?.topicIndex ?? 0
@@ -357,28 +398,79 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
     const progressed = !!saved && completedRef.current > saved.done
     const timers: number[] = []
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, reduced ? Math.min(ms, 250) : ms))
+    const realStatuses = c.lessons.map((item) => item.status)
+    const savedStatuses = progressed ? parseStatuses(saved?.statuses, realStatuses.length) : null
+    const target = savedStatuses ? realStatuses.findIndex((status, i) => status === 'current' && savedStatuses[i] !== 'current' && savedStatuses[i] !== 'completed') : -1
+    const pastStatuses = savedStatuses ? savedStatuses.map((status, i) => (i === target ? 'locked' : status)) : null
+    const pastCourse = pastStatuses ? buildCourse(lessons, stages, pastStatuses, c.isCourseDone) : null
+    engine.setCourse(pastCourse ?? c)
+    const delay = pastCourse ? 2000 : 0
+    let fxKey = 0
+
+    const spawn = (list: UnlockFx[]) => {
+      const live = list.filter((item) => engine.hasNode(item.id)).map((item) => ({ ...item, key: ++fxKey }))
+      if (!live.length) return
+      setEffects((current) => [...current, ...live])
+      const keys = new Set(live.map((item) => item.key))
+      timers.push(window.setTimeout(() => setEffects((current) => current.filter((item) => !keys.has(item.key))), 2600))
+    }
+
+    const playUnlock = () => {
+      if (!pastStatuses || !pastCourse) return
+      introRef.current = true
+      const finished = realStatuses.flatMap((status, i) => (status === 'completed' && pastStatuses[i] !== 'completed' ? [i] : []))
+      const opened = target >= 0 ? [target] : realStatuses.flatMap((status, i) => (status !== 'locked' && pastStatuses[i] === 'locked' ? [i] : [])).slice(0, 1)
+      const worldsDone = c.topics.flatMap((topic, t) => (topic.status === 'completed' && pastCourse.topics[t].status !== 'completed' ? [t] : []))
+      const worldsOpen = c.topics.flatMap((topic, t) => (topic.status !== 'locked' && pastCourse.topics[t].status === 'locked' ? [t] : []))
+      const mid = pastStatuses.map((status, i) => (finished.includes(i) ? 'completed' : status))
+      later(900, () => {
+        engine.setCourse(buildCourse(lessons, stages, mid, c.isCourseDone))
+        engine.refresh()
+        spawn([
+          ...finished.map((i) => ({ id: `lesson-${i}`, kind: 'star' as const, label: '¡Lección superada!' })),
+          ...worldsDone.map((t) => ({ id: `world-${t}`, kind: 'star' as const, label: '¡Mundo completado!' })),
+        ])
+      })
+      later(2000, () => {
+        spawn([
+          ...opened.map((i) => ({ id: `lesson-${i}`, kind: 'unlock' as const, label: `¡Lección ${c.lessons[i].code} desbloqueada!` })),
+          ...worldsOpen.map((t) => ({ id: `world-${t}`, kind: 'unlock' as const, label: '¡Nuevo mundo desbloqueado!' })),
+          ...worldsDone.map((t) => ({ id: `goal-${t}`, kind: 'unlock' as const, label: '¡Meta del mundo abierta!' })),
+        ])
+      })
+      later(2600, () => {
+        introRef.current = false
+        engine.setCourse(courseRef.current)
+        engine.refresh()
+      })
+    }
 
     if (saved && saved.topic !== null && c.topics[saved.topic] && c.topics[saved.topic].status !== 'locked') {
       const topicDone = c.topics[saved.topic].status === 'completed'
       if (progressed && topicDone && resumeTopic !== saved.topic && !c.isCourseDone) {
-        // Terminaste el mundo: sales al mapa general y Kor camina al siguiente
         engine.showOverworld(saved.topic)
         later(700, () => engine.cheer())
-        if (c.topics[resumeTopic]?.status !== 'locked') later(2100, () => engine.walkToId(`world-${resumeTopic}`))
+        playUnlock()
+        if (c.topics[resumeTopic]?.status !== 'locked') later(2100 + delay, () => engine.walkToId(`world-${resumeTopic}`))
       } else {
         const focusTarget: FocusTarget = saved.lesson !== null ? { lesson: saved.lesson } : saved.goal ? { kind: 'goal' } : focusFor(saved.topic)
         engine.showWorld(saved.topic, focusTarget)
         if (progressed) {
           later(600, () => engine.cheer())
-          if (resumeTopic === saved.topic && saved.lesson !== resume) later(2000, () => engine.walkToId(`lesson-${resume}`))
+          playUnlock()
+          if (resumeTopic === saved.topic && saved.lesson !== resume) later(2000 + delay, () => engine.walkToId(`lesson-${resume}`))
         }
       }
     } else {
       engine.showOverworld(c.isCourseDone ? c.topics.length - 1 : resumeTopic)
-      if (progressed) later(600, () => engine.cheer())
+      if (progressed) {
+        later(600, () => engine.cheer())
+        playUnlock()
+      }
     }
 
     return () => {
+      introRef.current = false
       timers.forEach((t) => window.clearTimeout(t))
       engine.dispose()
       engineRef.current = null
@@ -395,7 +487,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       return
     }
     const engine = engineRef.current
-    if (!engine) return
+    if (!engine || introRef.current) return
     engine.setCourse(course)
     engine.refresh()
   }, [course])
@@ -611,6 +703,29 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       </div>
 
       {/* Globo de diálogo de Kor */}
+      <style>{UNLOCK_STYLES}</style>
+      <div className="pointer-events-none absolute inset-0" aria-live="polite">
+        {effects.map((item) => (
+          <div key={item.key} ref={(el) => engineRef.current?.setFxLabel(String(item.key), item.id, el)} className="map-fx" style={{ visibility: 'hidden' }}>
+            <span className={`map-fx-ring ${item.kind === 'star' ? '' : 'is-late'}`}></span>
+            {SPARKS.map((spark) => (
+              <span key={spark.dx + spark.dy} className="map-fx-spark" style={{ ['--dx' as string]: spark.dx, ['--dy' as string]: spark.dy, background: spark.color }}></span>
+            ))}
+            {item.kind === 'unlock' ? (
+              <span className="map-fx-lock">
+                <i className="fa-solid fa-lock"></i>
+                <i className="fa-solid fa-lock-open"></i>
+              </span>
+            ) : (
+              <span className="map-fx-star">
+                <i className="fa-solid fa-star"></i>
+              </span>
+            )}
+            <span className="map-fx-tag">{item.label}</span>
+          </div>
+        ))}
+      </div>
+
       <div ref={bubbleRef} className="pointer-events-none absolute left-0 top-0 z-20" aria-live="polite">
         {toast && (
           <div className="mb-2 max-w-[260px] rounded-2xl rounded-bl-sm border-2 border-[#111827] bg-white px-3 py-2 text-[13px] font-bold leading-snug text-[#111827] shadow-[0_8px_18px_-8px_rgba(0,0,0,.5)]">

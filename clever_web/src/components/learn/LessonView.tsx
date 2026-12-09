@@ -381,7 +381,7 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPa
             </div>
           }
         >
-          <RichLesson lessonId={lesson.id} objective={lesson.objective} keywords={lesson.keywords} footer={footer} />
+          <RichLesson lessonId={lesson.id} objective={lesson.objective} keywords={lesson.keywords} footer={footer} isDone={isDone} onOpenWorld={onOpenPath} />
         </Suspense>
       </div>
     )
@@ -438,7 +438,7 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPa
             </div>
           }
         >
-          <RichLesson lessonId={lesson.id} objective={lesson.objective} keywords={lesson.keywords} footer={footer} />
+          <RichLesson lessonId={lesson.id} objective={lesson.objective} keywords={lesson.keywords} footer={footer} isDone={isDone} onOpenWorld={onOpenPath} />
         </Suspense>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">

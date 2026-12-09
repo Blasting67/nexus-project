@@ -386,6 +386,10 @@ export const LearnPage: React.FC = () => {
             topicDone={COURSE_LESSONS.filter((item) => item.topicIndex === current.topicIndex && (completedSet.has(item.index) || item.index === lesson)).length}
             topicTotal={COURSE_LESSONS.filter((item) => item.topicIndex === current.topicIndex).length}
             onStay={() => setCelebration(null)}
+            onWorld={() => {
+              setCelebration(null)
+              openPath()
+            }}
             onNext={() => {
               setCelebration(null)
               continueAfterQuiz()

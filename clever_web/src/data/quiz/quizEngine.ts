@@ -20,10 +20,11 @@ const rowToQuestion = ([id, kind, prompt, options, answer, explanation]: BankQue
 
 const BANK_LOADERS: Record<number, () => Promise<BankQuestionRow[]>> = {
   1: () => import('./tema1Bank').then((module) => module.TEMA1_BANK),
+  2: () => import('./tema2Bank').then((module) => module.TEMA2_BANK),
   6: () => import('./tema6Bank').then((module) => module.TEMA6_BANK),
 }
 
-const LESSONS_WITH_BANK = new Set(['1.1', '6.1', '6.2', '6.3'])
+const LESSONS_WITH_BANK = new Set(['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '6.1', '6.2', '6.3'])
 
 const bankCache: Record<number, BankQuestion[]> = {}
 

@@ -536,7 +536,7 @@ export const IsrFormulaBoard: React.FC<IsrFormulaBoardProps> = ({ income, active
         <div className="space-y-2 py-1 text-center">
           <div className="sketch-note text-[var(--ink)]">sueldo en la tabla mensual 2026</div>
           <div className="lab-math inline-block border-[1.5px] border-[var(--text)] bg-[var(--surface)] px-4 py-2 text-[17px] font-bold text-[var(--text)]">
-            ${fmt(result.bracket.lower)} ≤ <span className="text-[var(--ink)]">${fmtInt(income)}</span> ≤ ${fmt(result.bracket.upper)}
+            ${fmt(result.bracket.lower)} ≤ <span className="text-[var(--ink)]">${fmtInt(income)}</span> {result.bracket.upper === null ? 'en adelante' : `≤ $${fmt(result.bracket.upper)}`}
           </div>
           <div className="flex flex-wrap justify-center gap-3 pt-1 text-[13px] text-[var(--text-muted)]">
             <span>Tasa marginal: <strong className="text-[var(--text)]">{fmt(result.bracket.rate * 100, 2)}%</strong></span>
