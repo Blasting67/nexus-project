@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { futureValue } from '../../finance/tools/calc/compound'
+import { CompoundFormulaBoard, InflationFormulaBoard } from './FormulaSketch'
 import { LabChallenge, LabShell, LabSlider, LabStat, StepPlayer, type LabStep } from './LabKit'
 import { LabLineChart } from './LabLineChart'
 import { fmt, fmtInt } from './labFormat'
@@ -12,7 +13,7 @@ const BasketGrid: React.FC<{ baskets: number; perIcon: number }> = ({ baskets, p
     {Array.from({ length: BASKET_ICONS }, (_, index) => {
       const fill = Math.max(0, Math.min(1, baskets / perIcon - index))
       return (
-        <div key={index} className="relative flex aspect-square items-center justify-center rounded-2xl border border-[var(--rule)] bg-[var(--paper)]">
+        <div key={index} className="relative flex aspect-square items-center justify-center border border-[var(--rule)] bg-[var(--paper)]">
           <i className="fa-solid fa-basket-shopping text-[clamp(18px,4.2vw,30px)] text-[var(--paper-2)]"></i>
           <span className="lab-anim absolute inset-0 flex items-center justify-center overflow-hidden" style={{ clipPath: `inset(${(1 - fill) * 100}% 0 0 0)` }}>
             <i className="fa-solid fa-basket-shopping text-[clamp(18px,4.2vw,30px)] text-[var(--ink)]"></i>
@@ -112,7 +113,22 @@ export const InflationLab: React.FC<{ onComplete?: () => void }> = ({ onComplete
       icon="fa-solid fa-user-secret"
       title="El ladrón invisible"
       text="Mira cómo la inflación se lleva tu poder de compra aunque tu saldo no baje. Después mueve los controles y busca cómo protegerte."
-      steps={<StepPlayer steps={INFLATION_STEPS} code={INFLATION_CODE} render={(state) => <InflationVisual state={state} />} />}
+      steps={
+        <StepPlayer
+          steps={INFLATION_STEPS}
+          code={INFLATION_CODE}
+          render={(state) => <InflationVisual state={state} />}
+          renderFormula={(state, stepIndex) => (
+            <InflationFormulaBoard
+              year={state.year}
+              price={state.price}
+              baskets={state.baskets}
+              real={state.real}
+              activeLine={INFLATION_STEPS[stepIndex].line}
+            />
+          )}
+        />
+      }
       free={
         <div className="space-y-5">
           <div className="grid gap-5 @2xl:grid-cols-2">
@@ -130,7 +146,7 @@ export const InflationLab: React.FC<{ onComplete?: () => void }> = ({ onComplete
             <LabSlider label="Lo que te paga tu cuenta al año" value={rate} min={0} max={15} step={0.5} onChange={setRate} display={`${fmt(rate, 1)}%`} />
             <LabSlider label="Años" value={years} min={1} max={30} onChange={setYears} display={`${years} ${years === 1 ? 'año' : 'años'}`} />
           </div>
-          <div className="rounded-[18px] border border-[var(--rule)] bg-[var(--surface)] p-3 sm:p-4">
+          <div className="border border-[var(--rule)] bg-[var(--surface)] p-3 sm:p-4">
             <LabLineChart
               ariaLabel={`Saldo y poder de compra durante ${years} años`}
               xLabel="Año"
@@ -222,7 +238,7 @@ const InterestColumn: React.FC<{ title: string; blocks: number[]; reinvests: boo
       <div className="flex h-[280px] w-full max-w-[150px] flex-col justify-end">
         <div className="note-num note-display lab-anim mb-2 text-center text-[clamp(15px,4.2vw,20px)] font-black text-[var(--text)]">${fmt(total)}</div>
         <div className="flex w-full flex-col-reverse items-stretch">
-          <div className="flex h-[70px] items-center justify-center rounded-b-xl border-2 border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_14%,var(--surface))] text-center text-[12.5px] font-bold text-[var(--ink)]">
+          <div className="flex h-[70px] items-center justify-center border-2 border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_14%,var(--surface))] text-center text-[12.5px] font-bold text-[var(--ink)]">
             Capital
             <br />
             $10,000
@@ -261,11 +277,11 @@ const CompoundVisual: React.FC<{ state: CompoundState }> = ({ state }) => (
     </div>
     <div className="mt-3 flex flex-wrap justify-center gap-4 text-[12.5px] font-semibold text-[var(--text)]">
       <span className="inline-flex items-center gap-2">
-        <span className="h-3 w-3 rounded-sm border-2 border-[var(--good)]"></span>
+        <span className="h-3 w-3 border-2 border-[var(--good)]"></span>
         Interés sobre el capital
       </span>
       <span className="inline-flex items-center gap-2">
-        <span className="h-3 w-3 rounded-sm bg-[var(--warn)]"></span>
+        <span className="h-3 w-3 bg-[var(--warn)]"></span>
         Interés sobre interés
       </span>
     </div>
@@ -323,7 +339,22 @@ export const CompoundLab: React.FC<{ onComplete?: () => void }> = ({ onComplete 
       icon="fa-solid fa-snowflake"
       title="Simple contra compuesto"
       text="Reproduce el ejemplo de la lección año por año y mira de dónde sale el interés sobre interés. Luego experimenta con tus propios números."
-      steps={<StepPlayer steps={COMPOUND_STEPS} code={COMPOUND_CODE} codeTitle="Cálculo año por año" render={(state) => <CompoundVisual state={state} />} />}
+      steps={
+        <StepPlayer
+          steps={COMPOUND_STEPS}
+          code={COMPOUND_CODE}
+          codeTitle="Cálculo año por año"
+          render={(state) => <CompoundVisual state={state} />}
+          renderFormula={(state, stepIndex) => (
+            <CompoundFormulaBoard
+              year={state.year}
+              simple={state.simple}
+              compound={state.compound}
+              activeLine={COMPOUND_STEPS[stepIndex].line}
+            />
+          )}
+        />
+      }
       free={
         <div className="space-y-5">
           <div className="grid gap-5 @2xl:grid-cols-2">
@@ -340,7 +371,7 @@ export const CompoundLab: React.FC<{ onComplete?: () => void }> = ({ onComplete 
               display={inflation === 0 ? 'Sin inflación' : `${fmt(inflation, 1)}%`}
             />
           </div>
-          <div className="rounded-[18px] border border-[var(--rule)] bg-[var(--surface)] p-3 sm:p-4">
+          <div className="border border-[var(--rule)] bg-[var(--surface)] p-3 sm:p-4">
             <LabLineChart
               ariaLabel={`Crecimiento de ${fmtInt(capital)} pesos durante ${years} años`}
               xLabel="Año"

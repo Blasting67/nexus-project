@@ -62,7 +62,7 @@ const GlossaryTerm: React.FC<{ label: string; entry: RichGlossaryEntry }> = ({ l
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={id}
-        className="cursor-help rounded-sm font-semibold text-[var(--ink)] underline decoration-[var(--ink)] decoration-dotted decoration-2 underline-offset-4 transition-colors hover:bg-[color-mix(in_srgb,var(--ink)_10%,transparent)]"
+        className="cursor-help font-semibold text-[var(--ink)] underline decoration-[var(--ink)] decoration-dotted decoration-2 underline-offset-4 transition-colors hover:bg-[color-mix(in_srgb,var(--ink)_10%,transparent)]"
       >
         {label}
       </button>
@@ -72,7 +72,7 @@ const GlossaryTerm: React.FC<{ label: string; entry: RichGlossaryEntry }> = ({ l
             ref={popRef}
             id={id}
             role="note"
-            className="note-home rich-pop fixed z-[90] rounded-2xl border border-[var(--ink)] bg-[var(--surface)] p-3.5 text-left text-[14px] font-normal leading-relaxed text-[var(--text)] shadow-[0_18px_40px_-20px_rgba(10,20,40,.55)]"
+            className="note-home rich-pop fixed z-[90] border-[1.5px] border-[var(--text)] bg-[var(--surface)] p-3.5 text-left text-[14px] font-normal leading-relaxed text-[var(--text)] shadow-[4px_4px_0_var(--rule)]"
             style={{ top: -9999, left: -9999 }}
           >
             <span className="mb-1 flex items-center gap-2 text-[13px] font-extrabold text-[var(--ink)]">

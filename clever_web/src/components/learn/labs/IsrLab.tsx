@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react'
 import { ISR_MONTHLY_2026, ISR_TABLE_SOURCE, computeMonthlyIsr } from '../../../data/lessons/isrTable'
+import { IsrFormulaBoard } from './FormulaSketch'
 import { LabChallenge, LabShell, LabSlider, LabStat, StepPlayer, type LabStep } from './LabKit'
 import { fmt, fmtInt } from './labFormat'
 
@@ -75,7 +76,7 @@ const Staircase: React.FC<{ income: number; highlight: boolean }> = ({ income, h
               {fmt(bracket.rate * 100, (bracket.rate * 100) % 1 === 0 ? 0 : 1)}%
             </span>
             <div
-              className={`lab-anim w-full rounded-t-md border-2 ${active ? (highlight ? 'border-[var(--ink)] bg-[var(--ink)]' : 'border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_55%,var(--surface))]') : below ? 'border-[var(--rule)] bg-[color-mix(in_srgb,var(--ink)_16%,var(--surface))]' : 'border-[var(--rule)] bg-[var(--paper)]'}`}
+              className={`lab-anim w-full border-2 ${active ? (highlight ? 'border-[var(--ink)] bg-[var(--ink)]' : 'border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_55%,var(--surface))]') : below ? 'border-[var(--rule)] bg-[color-mix(in_srgb,var(--ink)_16%,var(--surface))]' : 'border-[var(--rule)] bg-[var(--paper)]'}`}
               style={{ height: `${18 + (bracket.rate / MAX_RATE) * 110}px` }}
             ></div>
           </div>
@@ -97,7 +98,7 @@ const IsrBreakdown: React.FC<{ income: number; focus: Focus }> = ({ income, focu
           <span>Tu sueldo: ${fmt(income)}</span>
           <span>Límite inferior: ${fmt(result.bracket.lower)}</span>
         </div>
-        <div className="flex h-11 overflow-hidden rounded-xl border-2 border-[var(--rule)] text-[12px] font-bold">
+        <div className="flex h-11 overflow-hidden border-2 border-[var(--rule)] text-[12px] font-bold">
           <div
             className={`lab-anim flex items-center justify-center px-1 text-center ${focus === 'fixed' ? 'bg-[var(--warn)] text-white' : 'bg-[color-mix(in_srgb,var(--ink)_14%,var(--surface))] text-[var(--ink)]'}`}
             style={{ width: `${lowerShare * 100}%` }}
@@ -112,21 +113,21 @@ const IsrBreakdown: React.FC<{ income: number; focus: Focus }> = ({ income, focu
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
-        <div className={`lab-anim rounded-2xl border-[1.5px] px-3.5 py-2.5 ${tone('excess')}`}>
+        <div className={`lab-anim border-[1.5px] px-3.5 py-2.5 ${tone('excess')}`}>
           <div className="text-[12px] text-[var(--text-muted)]">Excedente</div>
-          <div className="note-num note-display text-[17px] font-black text-[var(--text)]">${fmt(result.excess)}</div>
+          <div className="note-num text-[17px] font-black text-[var(--text)]">${fmt(result.excess)}</div>
         </div>
-        <div className={`lab-anim rounded-2xl border-[1.5px] px-3.5 py-2.5 ${tone('marginal')}`}>
+        <div className={`lab-anim border-[1.5px] px-3.5 py-2.5 ${tone('marginal')}`}>
           <div className="text-[12px] text-[var(--text-muted)]">× tasa marginal</div>
-          <div className="note-num note-display text-[17px] font-black text-[var(--text)]">${fmt(result.marginal)}</div>
+          <div className="note-num text-[17px] font-black text-[var(--text)]">${fmt(result.marginal)}</div>
         </div>
-        <div className={`lab-anim rounded-2xl border-[1.5px] px-3.5 py-2.5 ${tone('fixed')}`}>
+        <div className={`lab-anim border-[1.5px] px-3.5 py-2.5 ${tone('fixed')}`}>
           <div className="text-[12px] text-[var(--text-muted)]">+ cuota fija</div>
-          <div className="note-num note-display text-[17px] font-black text-[var(--text)]">${fmt(result.bracket.fixed)}</div>
+          <div className="note-num text-[17px] font-black text-[var(--text)]">${fmt(result.bracket.fixed)}</div>
         </div>
-        <div className={`lab-anim rounded-2xl border-[1.5px] px-3.5 py-2.5 ${tone('effective')}`}>
+        <div className={`lab-anim border-[1.5px] px-3.5 py-2.5 ${tone('effective')}`}>
           <div className="text-[12px] text-[var(--text-muted)]">ISR del mes</div>
-          <div className="note-num note-display text-[17px] font-black text-[var(--ink)]">${fmt(result.tax)}</div>
+          <div className="note-num text-[17px] font-black text-[var(--ink)]">${fmt(result.tax)}</div>
           <div className="text-[11.5px] text-[var(--text-muted)]">Tasa efectiva {fmt(result.effectiveRate * 100, 2)}%</div>
         </div>
       </div>
@@ -177,7 +178,7 @@ const ActivityCheck: React.FC<{ onSolved?: () => void }> = ({ onSolved }) => {
             <label htmlFor={id} className="text-[13.5px] font-semibold text-[var(--text)]">
               Tu resultado
             </label>
-            <div className="mt-1 flex items-center rounded-xl border-[1.5px] border-[var(--rule)] bg-[var(--surface)] px-3 focus-within:border-[var(--ink)]">
+            <div className="mt-1 flex items-center border-[1.5px] border-[var(--rule)] bg-[var(--surface)] px-3 focus-within:border-[var(--ink)]">
               <span className="text-[var(--text-muted)]">$</span>
               <input
                 id={id}
@@ -192,7 +193,7 @@ const ActivityCheck: React.FC<{ onSolved?: () => void }> = ({ onSolved }) => {
               />
             </div>
           </div>
-          <button type="submit" disabled={!raw.trim()} className="note-btn note-btn-ink !h-11 !px-5 text-[15px] disabled:opacity-50">
+          <button type="submit" disabled={!raw.trim()} className="ed-btn ed-btn-primary disabled:opacity-50">
             Revisar
           </button>
           {status === 'wrong' && (
@@ -220,11 +221,21 @@ export const IsrLab: React.FC<{ onComplete?: () => void }> = ({ onComplete }) =>
       icon="fa-solid fa-stairs"
       title="La escalera del ISR"
       text="Recorre el cálculo del ejemplo paso a paso. Después escribe cualquier sueldo y mira en qué escalón cae y cuánto pagas de verdad."
-      steps={<StepPlayer steps={ISR_STEPS} code={ISR_CODE} codeTitle="Cálculo del ISR" render={(state) => <IsrBreakdown income={state.income} focus={state.focus} />} />}
+      steps={
+        <StepPlayer
+          steps={ISR_STEPS}
+          code={ISR_CODE}
+          codeTitle="Cálculo del ISR"
+          render={(state) => <IsrBreakdown income={state.income} focus={state.focus} />}
+          renderFormula={(state, stepIndex) => (
+            <IsrFormulaBoard income={state.income} focus={state.focus} activeLine={ISR_STEPS[stepIndex].line} />
+          )}
+        />
+      }
       free={
         <div className="space-y-5">
           <LabSlider label="Sueldo mensual bruto" value={income} min={1000} max={150000} step={500} onChange={setIncome} display={`$${fmtInt(income)}`} />
-          <div className="rounded-[18px] border border-[var(--rule)] bg-[var(--surface)] p-3 sm:p-4">
+          <div className="border border-[var(--rule)] bg-[var(--surface)] p-3 sm:p-4">
             <IsrBreakdown income={income} focus="effective" />
           </div>
           <div className="grid gap-3 @xl:grid-cols-3">
@@ -232,13 +243,13 @@ export const IsrLab: React.FC<{ onComplete?: () => void }> = ({ onComplete }) =>
             <LabStat label="Tasa efectiva" value={`${fmt(result.effectiveRate * 100, 2)}%`} tone="good" sub="Lo que pagas de todo tu sueldo" />
             <LabStat label="Te queda después del ISR" value={`$${fmt(income - result.tax)}`} sub="Antes de IMSS y otros descuentos" />
           </div>
-          <div className="rounded-[18px] border border-dashed border-[var(--rule)] bg-[var(--paper)] p-4">
+          <div className="border border-dashed border-[var(--rule)] bg-[var(--paper)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">PRUEBA EL MITO</div>
+                <div className="text-[11.5px] font-bold text-[var(--ink)]">Prueba el mito</div>
                 <p className="mt-0.5 text-[15px] font-semibold text-[var(--text)]">«Si me suben el sueldo y cambio de escalón, gano menos.»</p>
               </div>
-              <button type="button" onClick={() => setMythOpen((open) => !open)} aria-expanded={mythOpen} className="note-btn note-btn-line !h-10 !px-4 text-[14px]">
+              <button type="button" onClick={() => setMythOpen((open) => !open)} aria-expanded={mythOpen} className="ed-btn ed-btn-line !h-10 !px-4 text-[14px]">
                 <i className={`fa-solid ${mythOpen ? 'fa-eye-slash' : 'fa-flask'} text-[12px]`}></i>
                 {mythOpen ? 'Ocultar' : 'Comprobar'}
               </button>

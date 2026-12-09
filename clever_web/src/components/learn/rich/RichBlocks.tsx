@@ -1,21 +1,21 @@
 import React, { useState } from 'react'
 import type { RichBlock, RichCard, RichCheckQuestion } from '../../../data/lessons/richLessonTypes'
-import { MathText } from '../labs/MathText'
+import { FormulaDiagram } from '../labs/FormulaSketch'
 import { RichText } from './RichText'
 
 type BlockOf<T extends RichBlock['type']> = Extract<RichBlock, { type: T }>
 
 export const SimpleCallout: React.FC<{ block: BlockOf<'simple'> }> = ({ block }) => (
-  <div className="rich-in relative rounded-[22px] border-[1.5px] border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_7%,var(--surface))] p-5 sm:p-6">
-    <div className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.14em] text-[var(--ink)]">
+  <div className="rich-in border-y border-r border-l-[4px] border-[var(--rule)] border-l-[var(--ink)] bg-[var(--paper)] p-5 sm:p-6">
+    <div className="flex items-center gap-2 text-[12.5px] font-bold text-[var(--ink)]">
       <i className="fa-solid fa-comment-dots text-[13px]"></i>
       En palabras simples
     </div>
-    <p className="note-display mt-2 text-[clamp(1.15rem,2.2vw,1.4rem)] font-extrabold leading-snug text-[var(--text)]">
+    <p className="ed-title mt-2 text-[clamp(1.15rem,2.2vw,1.42rem)] font-bold leading-snug text-[var(--text)]">
       <RichText text={block.text} />
     </p>
     {block.example && (
-      <p className="mt-3 flex gap-2.5 text-[15.5px] leading-relaxed text-[var(--text)]">
+      <p className="mt-3.5 flex gap-2.5 border-t border-[var(--rule)] pt-3 text-[15.5px] leading-relaxed text-[var(--text)]">
         <i className="fa-regular fa-lightbulb mt-1 text-[14px] text-[var(--ink)]"></i>
         <span>
           <RichText text={block.example} />
@@ -28,7 +28,7 @@ export const SimpleCallout: React.FC<{ block: BlockOf<'simple'> }> = ({ block })
 export const TextBlock: React.FC<{ block: BlockOf<'text'> }> = ({ block }) => (
   <div className="space-y-3.5">
     {block.paragraphs.map((paragraph) => (
-      <p key={paragraph} className="max-w-[68ch] text-[16.5px] leading-[1.7] text-[var(--text)]">
+      <p key={paragraph} className="max-w-[64ch] text-[16.5px] leading-[1.75] text-[var(--text)]">
         <RichText text={paragraph} />
       </p>
     ))}
@@ -49,23 +49,23 @@ const FlipCard: React.FC<{ card: RichCard; onFlip: () => void }> = ({ card, onFl
       className="rich-flip group h-full w-full text-left [perspective:1200px]"
     >
       <span className={`rich-flip-inner grid h-full w-full ${flipped ? 'is-flipped' : ''}`}>
-        <span className="rich-face flex min-h-[200px] flex-col rounded-[20px] border [grid-area:1/1] border-[var(--rule)] bg-[var(--surface)] p-5 transition-colors group-hover:border-[var(--ink)]">
+        <span className="rich-face flex min-h-[200px] flex-col border border-[var(--rule)] bg-[var(--surface)] p-5 transition-colors [grid-area:1/1] group-hover:border-[var(--text)] group-hover:shadow-[3px_3px_0_var(--ink)]">
           <span className="flex items-center justify-between gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--paper)] text-[16px] text-[var(--ink)]">
+            <span className="flex h-9 w-9 items-center justify-center border border-[var(--rule)] bg-[var(--paper)] text-[15px] text-[var(--ink)]">
               <i className={card.icon}></i>
             </span>
-            {card.tag && <span className="rounded-full border border-[var(--rule)] px-2.5 py-0.5 text-[11.5px] font-bold text-[var(--text-muted)]">{card.tag}</span>}
+            {card.tag && <span className="border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--text-muted)]">{card.tag}</span>}
           </span>
-          <span className="note-display mt-3 block text-[18px] font-extrabold text-[var(--text)]">{card.title}</span>
+          <span className="ed-title mt-3 block text-[18px] font-extrabold text-[var(--text)]">{card.title}</span>
           <span className="mt-1.5 block text-[15px] leading-relaxed text-[var(--text)]">{card.front}</span>
           <span className="mt-auto flex items-center gap-1.5 pt-3 text-[12.5px] font-bold text-[var(--ink)]">
             <i className="fa-solid fa-rotate text-[11px]"></i>
             ¿Cómo me afecta?
           </span>
         </span>
-        <span className="rich-face rich-back flex min-h-[200px] flex-col rounded-[20px] bg-[var(--ink)] [grid-area:1/1] p-5 text-[var(--bg)]">
-          <span className="text-[12px] font-extrabold uppercase tracking-[0.14em] opacity-80">{card.title} · en tu bolsillo</span>
-          <span className="note-display mt-2 block text-[17px] font-bold leading-snug">{card.back}</span>
+        <span className="rich-face rich-back flex min-h-[200px] flex-col border border-[var(--text)] bg-[var(--text)] p-5 text-[var(--bg)] [grid-area:1/1]">
+          <span className="text-[12px] font-bold opacity-80">{card.title} &mdash; en tu bolsillo</span>
+          <span className="ed-title mt-2 block text-[17px] font-bold leading-snug">{card.back}</span>
           <span className="mt-auto flex items-center gap-1.5 pt-3 text-[12.5px] font-bold opacity-80">
             <i className="fa-solid fa-rotate-left text-[11px]"></i>
             Volver
@@ -86,7 +86,7 @@ export const CardsBlock: React.FC<{ block: BlockOf<'cards'>; onComplete?: () => 
   }
   return (
     <div>
-      {block.title && <h3 className="note-display text-[20px] font-black text-[var(--text)]">{block.title}</h3>}
+      {block.title && <h3 className="ed-title text-[20px] font-black text-[var(--text)]">{block.title}</h3>}
       <p className="mt-1 text-[14.5px] text-[var(--text-muted)]">
         {block.hint || 'Toca cada tarjeta.'} Revisadas: {seen.length} de {block.cards.length}.
       </p>
@@ -99,73 +99,33 @@ export const CardsBlock: React.FC<{ block: BlockOf<'cards'>; onComplete?: () => 
   )
 }
 
-export const FormulaBlock: React.FC<{ block: BlockOf<'formula'> }> = ({ block }) => {
-  const [active, setActive] = useState<string | null>(null)
-  return (
-    <div className="rounded-[20px] border border-[var(--rule)] bg-[var(--surface)]">
-      <div className="rounded-t-[19px] border-b border-[var(--rule)] bg-[var(--paper)] px-5 py-5 text-center">
-        <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">Fórmula · {block.title}</div>
-        <div className="lab-math mt-2 text-[clamp(1.35rem,3.4vw,1.9rem)] font-semibold text-[var(--text)]">
-          <MathText text={block.formula} />
-        </div>
-      </div>
-      <div className="p-4 sm:p-5">
-        <div className="text-[13px] font-bold text-[var(--text-muted)]">Toca cada parte para leerla con palabras</div>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {block.parts.map((part) => (
-            <button
-              key={part.symbol}
-              type="button"
-              onClick={() => setActive((value) => (value === part.symbol ? null : part.symbol))}
-              aria-pressed={active === part.symbol}
-              className={`lab-math rounded-xl border-[1.5px] px-3 py-1.5 text-[16px] font-bold transition-colors ${active === part.symbol ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--rule)] text-[var(--ink)] hover:border-[var(--ink)]'}`}
-            >
-              {part.symbol}
-            </button>
-          ))}
-        </div>
-        <p className="mt-3 min-h-[1.6em] text-[15.5px] leading-relaxed text-[var(--text)]" aria-live="polite">
-          {active ? (
-            <>
-              <strong className="lab-math text-[var(--ink)]">{active}</strong> = {block.parts.find((part) => part.symbol === active)?.meaning}
-            </>
-          ) : (
-            <span className="text-[var(--text-muted)]">Elige una parte de la fórmula para ver qué significa.</span>
-          )}
-        </p>
-        {block.note && (
-          <p className="mt-3 border-t border-[var(--rule)] pt-3 text-[15px] leading-relaxed text-[var(--text)]">
-            <RichText text={block.note} />
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
+export const FormulaBlock: React.FC<{ block: BlockOf<'formula'> }> = ({ block }) => (
+  <FormulaDiagram title={block.title} formula={block.formula} parts={block.parts} note={block.note} />
+)
 
 export const MoreBlock: React.FC<{ block: BlockOf<'more'> }> = ({ block }) => {
   const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-[20px] border border-dashed border-[var(--rule)] bg-[var(--paper)]">
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center gap-3 px-5 py-4 text-left">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--rule)] text-[13px] text-[var(--ink)]">
+    <div className="border-y border-[var(--rule)] bg-[var(--paper)]">
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--rule)] bg-[var(--surface)] text-[13px] text-[var(--ink)]">
           <i className="fa-solid fa-book-open-reader"></i>
         </span>
         <span className="flex-1 text-[15.5px] font-bold text-[var(--text)]">{block.title}</span>
         <i className={`fa-solid fa-chevron-down text-[12px] text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`}></i>
       </button>
       {open && (
-        <div className="rich-in space-y-3 px-5 pb-5">
+        <div className="rich-in space-y-3 border-t border-[var(--rule)] px-4 py-4 sm:px-5">
           {block.paragraphs.map((paragraph) => (
-            <p key={paragraph} className="max-w-[68ch] text-[15.5px] leading-relaxed text-[var(--text)]">
+            <p key={paragraph} className="max-w-[64ch] text-[15.5px] leading-relaxed text-[var(--text)]">
               <RichText text={paragraph} />
             </p>
           ))}
           {block.table && (
-            <div className="overflow-x-auto rounded-2xl border border-[var(--rule)] bg-[var(--surface)]">
+            <div className="overflow-x-auto border border-[var(--rule)] bg-[var(--surface)]">
               <table className="w-full min-w-[520px] border-collapse text-left text-[14px]">
                 <thead>
-                  <tr className="bg-[var(--ink)] text-[var(--bg)]">
+                  <tr className="bg-[var(--text)] text-[var(--bg)]">
                     {block.table.header.map((cell) => (
                       <th key={cell} scope="col" className="px-4 py-2.5 font-bold">
                         {cell}
@@ -200,12 +160,12 @@ export const MoreBlock: React.FC<{ block: BlockOf<'more'> }> = ({ block }) => {
 }
 
 export const WarningBlock: React.FC<{ block: BlockOf<'warning'> }> = ({ block }) => (
-  <div className="flex gap-4 rounded-[20px] border-[1.5px] border-[var(--warn)] bg-[color-mix(in_srgb,var(--warn)_9%,var(--surface))] p-5">
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--warn)] text-white">
-      <i className="fa-solid fa-triangle-exclamation"></i>
+  <div className="flex gap-4 border-y border-r border-l-[4px] border-[var(--rule)] border-l-[var(--warn)] bg-[color-mix(in_srgb,var(--warn)_8%,var(--surface))] p-5">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[var(--warn)] text-white">
+      <i className="fa-solid fa-triangle-exclamation text-[14px]"></i>
     </span>
     <div>
-      <div className="note-display text-[17px] font-extrabold text-[var(--text)]">{block.title}</div>
+      <div className="ed-title text-[17px] font-extrabold text-[var(--text)]">{block.title}</div>
       <p className="mt-1 text-[15.5px] leading-relaxed text-[var(--text)]">
         <RichText text={block.text} />
       </p>
@@ -216,15 +176,15 @@ export const WarningBlock: React.FC<{ block: BlockOf<'warning'> }> = ({ block })
 const MythCard: React.FC<{ myth: string; truth: string; onOpen: () => void }> = ({ myth, truth, onOpen }) => {
   const [open, setOpen] = useState(false)
   return (
-    <div className="flex flex-col rounded-[20px] border border-[var(--rule)] bg-[var(--surface)] p-5">
-      <div className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.14em] text-[var(--bad)]">
+    <div className="flex flex-col border border-[var(--rule)] border-t-2 border-t-[var(--bad)] bg-[var(--surface)] p-5">
+      <div className="flex items-center gap-2 text-[12px] font-bold text-[var(--bad)]">
         <i className="fa-solid fa-xmark"></i>
         Mito
       </div>
-      <p className="note-display mt-1.5 text-[16.5px] font-bold leading-snug text-[var(--text)]">«{myth}»</p>
+      <p className="ed-title mt-1.5 text-[16.5px] font-bold leading-snug text-[var(--text)]">«{myth}»</p>
       {open ? (
         <div className="rich-in mt-3 border-t border-[var(--rule)] pt-3">
-          <div className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.14em] text-[var(--good)]">
+          <div className="flex items-center gap-2 text-[12px] font-bold text-[var(--good)]">
             <i className="fa-solid fa-check"></i>
             Realidad
           </div>
@@ -237,7 +197,7 @@ const MythCard: React.FC<{ myth: string; truth: string; onOpen: () => void }> = 
             setOpen(true)
             onOpen()
           }}
-          className="mt-auto self-start pt-3 text-[14px] font-bold text-[var(--ink)] underline-offset-4 hover:underline"
+          className="mt-auto self-start pt-3 text-[14px] font-bold text-[var(--ink)] underline underline-offset-4"
         >
           Ver la realidad
           <i className="fa-solid fa-arrow-right ml-2 text-[11px]"></i>
@@ -256,7 +216,7 @@ export const MythsBlock: React.FC<{ block: BlockOf<'myths'>; onComplete?: () => 
   }
   return (
     <div>
-      {block.title && <h3 className="note-display text-[20px] font-black text-[var(--text)]">{block.title}</h3>}
+      {block.title && <h3 className="ed-title text-[20px] font-black text-[var(--text)]">{block.title}</h3>}
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {block.items.map((item) => (
           <MythCard key={item.myth} myth={item.myth} truth={item.truth} onOpen={reveal} />
@@ -270,14 +230,14 @@ export const CaseBlock: React.FC<{ block: BlockOf<'case'>; onComplete?: () => vo
   const [shown, setShown] = useState(0)
   const done = shown >= block.flags.length
   return (
-    <article className="overflow-hidden rounded-[22px] border border-[var(--rule)] bg-[var(--surface)]">
+    <article className="border-[1.5px] border-[var(--text)] bg-[var(--surface)]">
       <header className="flex items-start gap-4 border-b border-[var(--rule)] bg-[var(--paper)] p-5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--ink)] text-[17px] text-[var(--bg)]">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-[var(--text)] text-[16px] text-[var(--bg)]">
           <i className={block.icon}></i>
         </span>
         <div>
-          <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">CASO DE ESTUDIO</div>
-          <h3 className="note-display text-[19px] font-black leading-snug text-[var(--text)]">{block.title}</h3>
+          <div className="text-[11.5px] font-bold text-[var(--ink)]">Caso de estudio</div>
+          <h3 className="ed-title text-[19px] font-black leading-snug text-[var(--text)]">{block.title}</h3>
         </div>
       </header>
       <div className="space-y-4 p-5">
@@ -287,8 +247,10 @@ export const CaseBlock: React.FC<{ block: BlockOf<'case'>; onComplete?: () => vo
           <ol className="mt-2 space-y-2">
             {block.flags.map((flag, index) =>
               index < shown ? (
-                <li key={flag} className="rich-in flex gap-3 rounded-2xl border border-[var(--rule)] bg-[var(--paper)] p-3 text-[15px] leading-relaxed text-[var(--text)]">
-                  <span className="note-num flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--bad)] text-[11.5px] font-bold text-white">{index + 1}</span>
+                <li key={flag} className="rich-in flex gap-3 border border-[var(--rule)] bg-[var(--paper)] p-3 text-[15px] leading-relaxed text-[var(--text)]">
+                  <span className="note-num flex h-6 w-6 shrink-0 items-center justify-center bg-[var(--bad)] text-[11.5px] font-bold text-white">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
                   <span>{flag}</span>
                 </li>
               ) : null,
@@ -302,7 +264,7 @@ export const CaseBlock: React.FC<{ block: BlockOf<'case'>; onComplete?: () => vo
                 setShown(next)
                 if (next === block.flags.length) onComplete?.()
               }}
-              className="note-btn note-btn-line mt-3 !h-10 !px-4 text-[14px]"
+              className="ed-btn ed-btn-line mt-3 !h-10 !px-4 text-[14px]"
             >
               <i className="fa-solid fa-flag text-[12px]"></i>
               {shown === 0 ? 'Descubrir la primera señal' : 'Siguiente señal'}
@@ -310,7 +272,7 @@ export const CaseBlock: React.FC<{ block: BlockOf<'case'>; onComplete?: () => vo
           )}
         </div>
         {done && (
-          <p className="rich-in flex gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--good)_10%,var(--surface))] p-3.5 text-[15px] font-semibold leading-relaxed text-[var(--text)]">
+          <p className="rich-in flex gap-3 border-l-[4px] border-[var(--good)] bg-[color-mix(in_srgb,var(--good)_10%,var(--surface))] p-3.5 text-[15px] font-semibold leading-relaxed text-[var(--text)]">
             <i className="fa-solid fa-graduation-cap mt-1 text-[var(--good)]"></i>
             <span>{block.lesson}</span>
           </p>
@@ -322,16 +284,16 @@ export const CaseBlock: React.FC<{ block: BlockOf<'case'>; onComplete?: () => vo
 
 export const PlanBlock: React.FC<{ block: BlockOf<'plan'>; checked: boolean[]; onToggle: (index: number) => void }> = ({ block, checked, onToggle }) => (
   <div>
-    {block.title && <h3 className="note-display text-[20px] font-black text-[var(--text)]">{block.title}</h3>}
-    <ol className="mt-4 space-y-3">
+    {block.title && <h3 className="ed-title text-[20px] font-black text-[var(--text)]">{block.title}</h3>}
+    <ol className="mt-4 space-y-2.5">
       {block.steps.map((step, index) => (
         <li key={step.title}>
           <label
-            className={`flex cursor-pointer gap-4 rounded-[20px] border-[1.5px] p-4 transition-colors ${checked[index] ? 'border-[var(--good)] bg-[color-mix(in_srgb,var(--good)_8%,var(--surface))]' : 'border-[var(--rule)] bg-[var(--surface)] hover:border-[var(--ink)]'}`}
+            className={`flex cursor-pointer gap-4 border p-4 transition-colors ${checked[index] ? 'border-[var(--good)] bg-[color-mix(in_srgb,var(--good)_8%,var(--surface))]' : 'border-[var(--rule)] bg-[var(--surface)] hover:border-[var(--text)]'}`}
           >
             <input type="checkbox" className="peer sr-only" checked={Boolean(checked[index])} onChange={() => onToggle(index)} />
             <span
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 text-[14px] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--ink)] ${checked[index] ? 'border-[var(--good)] bg-[var(--good)] text-white' : 'border-[var(--ink)] bg-[var(--surface)] text-transparent'}`}
+              className={`flex h-6 w-6 shrink-0 items-center justify-center border-2 text-[13px] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--ink)] ${checked[index] ? 'border-[var(--good)] bg-[var(--good)] text-white' : 'border-[var(--text)] bg-[var(--surface)] text-transparent'}`}
               aria-hidden="true"
             >
               <i className="fa-solid fa-check"></i>
@@ -351,8 +313,8 @@ export const PlanBlock: React.FC<{ block: BlockOf<'plan'>; checked: boolean[]; o
 )
 
 export const PreviewBlock: React.FC<{ block: BlockOf<'preview'> }> = ({ block }) => (
-  <div className="rounded-[18px] border border-[var(--rule)] bg-[var(--paper)] p-4">
-    <div className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.12em] text-[var(--ink)]">
+  <div className="border-l-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5">
+    <div className="flex items-center gap-2 text-[12.5px] font-bold text-[var(--ink)]">
       <i className="fa-solid fa-circle-question text-[12px]"></i>
       Lo que responderás al avanzar
     </div>
@@ -393,24 +355,24 @@ export const ReinforcementCheck: React.FC<CheckProps> = ({ questions, onComplete
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-[var(--ink)]">Sin penalización · puedes intentarlo las veces que quieras</span>
+        <span className="text-[12.5px] font-bold text-[var(--ink)]">Sin penalización &mdash; puedes intentarlo las veces que quieras</span>
         {questions.length > 1 && (
           <span className="flex gap-1.5" aria-label={`Pregunta ${index + 1} de ${questions.length}`}>
             {questions.map((item, itemIndex) => (
               <span
                 key={item.prompt}
-                className={`h-2 w-7 rounded-full ${itemIndex < index || (itemIndex === index && solved) ? 'bg-[var(--good)]' : itemIndex === index ? 'bg-[var(--ink)]' : 'bg-[var(--paper-2)]'}`}
+                className={`h-2 w-7 ${itemIndex < index || (itemIndex === index && solved) ? 'bg-[var(--good)]' : itemIndex === index ? 'bg-[var(--text)]' : 'bg-[var(--paper-2)]'}`}
               ></span>
             ))}
           </span>
         )}
       </div>
-      <div key={question.prompt} className="rich-in mt-3 rounded-[20px] border border-[var(--rule)] bg-[var(--paper)] p-4 sm:p-5">
-        <p className="note-display flex gap-2.5 text-[18px] font-extrabold leading-snug text-[var(--text)]">
+      <div key={question.prompt} className="rich-in mt-3 border border-[var(--rule)] bg-[var(--paper)] p-4 sm:p-5">
+        <p className="ed-title flex gap-2.5 text-[18px] font-extrabold leading-snug text-[var(--text)]">
           <i className="fa-solid fa-circle-question mt-1 text-[16px] text-[var(--ink)]"></i>
           <span>{question.prompt}</span>
         </p>
-        <div className="mt-4 grid gap-2.5">
+        <div className="mt-4 grid gap-2">
           {question.options.map((option, optionIndex) => {
             const isWrong = wrong.includes(optionIndex)
             const isRight = solved && optionIndex === question.answer
@@ -418,16 +380,16 @@ export const ReinforcementCheck: React.FC<CheckProps> = ({ questions, onComplete
               ? 'border-[var(--good)] bg-[color-mix(in_srgb,var(--good)_12%,var(--surface))]'
               : isWrong
                 ? 'border-[var(--bad)] bg-[color-mix(in_srgb,var(--bad)_8%,var(--surface))] opacity-70'
-                : 'border-[var(--rule)] bg-[var(--surface)] hover:border-[var(--ink)]'
+                : 'border-[var(--rule)] bg-[var(--surface)] hover:border-[var(--text)]'
             return (
               <button
                 key={option}
                 type="button"
                 disabled={solved || isWrong}
                 onClick={() => choose(optionIndex)}
-                className={`flex items-start gap-3 rounded-2xl border-[1.5px] px-4 py-3 text-left text-[15px] font-semibold leading-snug text-[var(--text)] transition-colors disabled:cursor-default ${tone}`}
+                className={`flex items-start gap-3 border-[1.5px] px-4 py-3 text-left text-[15px] font-semibold leading-snug text-[var(--text)] transition-colors disabled:cursor-default ${tone}`}
               >
-                <span className="note-num mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--rule)] text-[11.5px] font-bold text-[var(--ink)]">
+                <span className="note-num mt-px flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--rule)] bg-[var(--paper)] text-[11.5px] font-bold text-[var(--ink)]">
                   {String.fromCharCode(65 + optionIndex)}
                 </span>
                 <span className="flex-1">{option}</span>
@@ -454,7 +416,7 @@ export const ReinforcementCheck: React.FC<CheckProps> = ({ questions, onComplete
             )}
           </p>
           {solved && !last && (
-            <button type="button" onClick={next} className="note-btn note-btn-line !h-10 !px-5 text-[14px]">
+            <button type="button" onClick={next} className="ed-btn ed-btn-line !h-10 !px-4 text-[14px]">
               Siguiente pregunta
               <i className="fa-solid fa-arrow-right text-[12px]"></i>
             </button>

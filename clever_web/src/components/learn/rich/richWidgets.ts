@@ -26,5 +26,14 @@ export const RICH_STYLES = `
 .rich-back{transform:rotateY(180deg)}
 .rich-flip:focus-visible{outline:none}
 .rich-flip:focus-visible .rich-face{outline:2px solid var(--ink);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){.rich-in,.rich-pop{animation:none}.rich-flip-inner{transition:none}}
+.ed-title{font-family:"Fraunces",var(--font-display),Georgia,serif;letter-spacing:-0.02em}
+.ed-btn{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;height:2.75rem;padding:0 1.25rem;border-radius:0;font-family:"Archivo","Schibsted Grotesk",system-ui,sans-serif;font-weight:700;font-size:.9375rem;letter-spacing:-.005em;transition:background-color .18s,border-color .18s,color .18s,transform .12s;cursor:pointer}
+.ed-btn:active{transform:translate(1px,1px)}
+.ed-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ed-btn-primary{background:var(--text);color:var(--bg);border:1.5px solid var(--text)}
+.ed-btn-primary:hover{background:var(--ink);border-color:var(--ink)}
+.ed-btn-line{background:var(--surface);color:var(--text);border:1.5px solid var(--text)}
+.ed-btn-line:hover{background:var(--paper)}
+.lesson-editorial,.lesson-editorial .note-btn,.lesson-editorial .note-card,.lesson-editorial button,.lesson-editorial input{border-radius:0!important}
+@media (prefers-reduced-motion:reduce){.rich-in,.rich-pop{animation:none}.rich-flip-inner,.ed-btn{transition:none}}
 `

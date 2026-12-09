@@ -89,10 +89,10 @@ export const FintechMap: React.FC<{ onComplete?: () => void }> = ({ onComplete }
         type="button"
         onClick={() => open(item.id)}
         aria-pressed={active}
-        className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl border-[1.5px] px-3.5 py-3 text-left transition-colors ${active ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--ink)]'}`}
+        className={`flex min-h-[64px] w-full items-center gap-3 border-[1.5px] px-3.5 py-3 text-left transition-colors ${active ? 'border-[var(--text)] bg-[var(--text)] text-[var(--bg)]' : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--text)]'}`}
       >
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[14px] ${active ? 'bg-[color-mix(in_srgb,var(--bg)_18%,transparent)]' : 'border border-[var(--rule)] text-[var(--ink)]'}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center text-[14px] ${active ? 'bg-[color-mix(in_srgb,var(--bg)_18%,transparent)]' : 'border border-[var(--rule)] text-[var(--ink)]'}`}
         >
           <i className={item.icon}></i>
         </span>
@@ -110,8 +110,8 @@ export const FintechMap: React.FC<{ onComplete?: () => void }> = ({ onComplete }
       free={
         <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="space-y-4">
-            <div className="rounded-2xl border-2 border-dashed border-[var(--ink)] p-3 text-center">
-              <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">LEY FINTECH · 2018</div>
+            <div className="border-2 border-dashed border-[var(--ink)] p-3 text-center">
+              <div className="text-[11.5px] font-bold text-[var(--ink)]">Ley Fintech (2018)</div>
               <div className="mt-0.5 text-[14px] font-semibold text-[var(--text)]">Crea las Instituciones de Tecnología Financiera</div>
             </div>
             <div>
@@ -123,14 +123,14 @@ export const FintechMap: React.FC<{ onComplete?: () => void }> = ({ onComplete }
               <div className="grid gap-2.5 @sm:grid-cols-2">{NODES.filter((item) => item.group === 'authority').map(tile)}</div>
             </div>
           </div>
-          <div key={node.id} className="lab-pop rounded-[18px] border border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_6%,var(--surface))] p-5" aria-live="polite">
+          <div key={node.id} className="lab-pop border border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_6%,var(--surface))] p-5" aria-live="polite">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--ink)] text-[17px] text-[var(--bg)]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-[var(--text)] text-[17px] text-[var(--bg)]">
                 <i className={node.icon}></i>
               </span>
               <div>
-                <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">{node.group === 'itf' ? 'TIPO DE ITF' : 'AUTORIDAD'}</div>
-                <h4 className="note-display text-[17px] font-extrabold leading-snug text-[var(--text)]">{node.name}</h4>
+                <div className="text-[11.5px] font-bold text-[var(--ink)]">{node.group === 'itf' ? 'Tipo de ITF' : 'Autoridad'}</div>
+                <h4 className="ed-title text-[17px] font-extrabold leading-snug text-[var(--text)]">{node.name}</h4>
               </div>
             </div>
             <ul className="mt-4 space-y-2">
@@ -141,7 +141,7 @@ export const FintechMap: React.FC<{ onComplete?: () => void }> = ({ onComplete }
                 </li>
               ))}
             </ul>
-            <div className="mt-4 rounded-2xl border border-[var(--rule)] bg-[var(--surface)] p-3.5">
+            <div className="mt-4 border border-[var(--rule)] bg-[var(--surface)] p-3.5">
               <div className="flex items-center gap-2 text-[13px] font-bold text-[var(--good)]">
                 <i className="fa-solid fa-user-check text-[12px]"></i>
                 Lo que te toca revisar

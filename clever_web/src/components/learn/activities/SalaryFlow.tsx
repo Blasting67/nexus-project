@@ -40,7 +40,7 @@ export const SalaryFlow: React.FC<{ onComplete?: () => void }> = ({ onComplete }
               return (
                 <li key={row.label} className={`lab-pop grid items-center gap-x-4 gap-y-1.5 @xl:grid-cols-[220px_minmax(0,1fr)_120px] ${index === shown - 1 ? '' : 'opacity-85'}`}>
                   <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--rule)] text-[13px]" style={{ color }}>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--rule)] text-[13px]" style={{ color }}>
                       <i className={row.icon}></i>
                     </span>
                     <div className="min-w-0">
@@ -48,10 +48,10 @@ export const SalaryFlow: React.FC<{ onComplete?: () => void }> = ({ onComplete }
                       <div className="text-[12.5px] text-[var(--text-muted)]">{row.detail}</div>
                     </div>
                   </div>
-                  <div className="h-3.5 overflow-hidden rounded-full bg-[var(--paper)]">
-                    <div className="lab-anim h-full rounded-full" style={{ width: `${width}%`, background: color }}></div>
+                  <div className="h-3.5 overflow-hidden bg-[var(--paper)]">
+                    <div className="lab-anim h-full" style={{ width: `${width}%`, background: color }}></div>
                   </div>
-                  <div className="note-num note-display text-left text-[17px] font-black @xl:text-right" style={{ color }}>
+                  <div className="note-num text-left text-[17px] font-black @xl:text-right" style={{ color }}>
                     {row.kind === 'minus' ? '−' : ''}${fmt(row.amount)}
                   </div>
                 </li>
@@ -68,7 +68,7 @@ export const SalaryFlow: React.FC<{ onComplete?: () => void }> = ({ onComplete }
             </p>
             <div className="flex gap-2">
               {shown > 1 && (
-                <button type="button" onClick={() => setShown(1)} className="note-btn note-btn-line !h-10 !px-4 text-[14px]">
+                <button type="button" onClick={() => setShown(1)} className="ed-btn ed-btn-line !h-10 !px-4 text-[14px]">
                   <i className="fa-solid fa-rotate-left text-[12px]"></i>
                   Reiniciar
                 </button>
@@ -81,7 +81,7 @@ export const SalaryFlow: React.FC<{ onComplete?: () => void }> = ({ onComplete }
                     setShown(next)
                     if (next === ROWS.length) onComplete?.()
                   }}
-                  className="note-btn note-btn-ink !h-10 !px-5 text-[14px]"
+                  className="ed-btn ed-btn-primary !h-10 !px-5 text-[14px]"
                 >
                   Siguiente
                   <i className="fa-solid fa-arrow-right text-[12px]"></i>
