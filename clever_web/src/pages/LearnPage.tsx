@@ -4,6 +4,7 @@ import { usePlatform } from '../context/PlatformContext'
 import { COURSE_ID, COURSE_LESSONS, COURSE_NAME, COURSE_TOPICS, TOTAL_LESSONS, getCourseProgress } from '../data/course'
 import { GuestSignupGate } from '../components/GuestSignupGate'
 import { TradingTrailMap, type TrailLessonStatus, type TrailScene } from '../components/learn/TradingTrailMap'
+import { WorldMapGame, type TopicGoal } from '../components/learn/game/WorldMapGame'
 import { LessonView } from '../components/learn/LessonView'
 import { LessonDoneModal } from '../components/learn/LessonDoneModal'
 import type { QuizPassResult } from '../data/quiz/quizTypes'
@@ -27,8 +28,6 @@ const LESSON_SCENES: Record<string, TrailScene> = {
 }
 
 const LESSON_TITLES: Record<string, string> = Object.fromEntries(COURSE_LESSONS.map((lesson) => [lesson.id, lesson.title]))
-
-const WORLD_PHRASES: Record<string, string> = { city: 'la ciudad', candles: 'el Valle de las velas', island: 'la Isla del tesoro' }
 
 const LESSONS = COURSE_LESSONS.map((lesson) => ({
   title: lesson.title,
@@ -207,6 +206,19 @@ export const LearnPage: React.FC = () => {
     setFinishedTopic(null)
     goTo('exam', { topic: topicNumber })
   }
+
+  // La meta de cada mundo del mapa es el examen del tema (si aún no lo apruebas)
+  const topicGoal = (topicIndex: number): TopicGoal | null => {
+    const topic = COURSE_TOPICS[topicIndex]
+    if (!topic || !topicHasBank(topic.number) || examPassed(topic.number)) return null
+    return {
+      title: `Examen del Tema ${topic.number}`,
+      detail: 'El reto final de este mundo. Apruébalo para abrir el siguiente mundo.',
+      action: 'Presentar examen',
+      onEnter: () => openExam(topic.number),
+    }
+  }
+
 
   function markLessonDone(index: number) {
     const finished = user.moduleProgress[COURSE_ID] || []
@@ -512,28 +524,28 @@ export const LearnPage: React.FC = () => {
         </section>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_340px] lg:items-stretch">
-        <main className="flex min-w-0 flex-col gap-6">
-          <div className="border-b border-[var(--rule)] pb-5">
-            <div className="flex items-start justify-between gap-4">
-              <h2 className="note-display min-w-0 text-[26px] font-black leading-tight text-[var(--text)] sm:text-4xl">Tu mapa de lecciones</h2>
-              {!isGuest && (
-                <Link to="/perfil?estudio=mundo" aria-label="Cambiar mundo" className="mt-1 inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[var(--rule)] px-4 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
-                  <i className="fa-solid fa-earth-americas text-[12px]"></i>
-                  <span className="hidden sm:inline">Cambiar mundo</span>
-                  <span className="sm:hidden">Mundo</span>
-                </Link>
-              )}
-            </div>
-            <p className="mt-2 text-base text-[var(--text-muted)]">
-              Recorre {WORLD_PHRASES[isGuest ? 'city' : customization.learnWorld]} tema por tema. Arrastra el mapa para ver todo el camino.
-            </p>
-            <span className="note-num mt-2 block text-sm font-semibold text-[var(--text-muted)]">
+      <section className="flex min-w-0 flex-col gap-6">
+        <div className="border-b border-[var(--rule)] pb-5">
+          <div className="flex items-start justify-between gap-4">
+            <h2 className="note-display min-w-0 text-[26px] font-black leading-tight text-[var(--text)] sm:text-4xl">Tu mapa de mundos</h2>
+            <span className="note-num mt-2 shrink-0 text-sm font-semibold text-[var(--text-muted)]">
               {completedSet.size} de {totalLessons} lecciones
             </span>
           </div>
-          <div data-tour="learn-map" className="relative h-[72vh] min-h-[520px] lg:h-auto lg:flex-1">
-            <div className="absolute inset-0">
+          <p className="mt-2 max-w-[70ch] text-base text-[var(--text-muted)]">
+            Cada tema es un mundo. Mueve a Kor con las flechas (o haz clic en un punto), entra con Enter y vuelve al mapa con Esc.
+          </p>
+        </div>
+        <div data-tour="learn-map" className="relative h-[min(78vh,760px)] min-h-[480px]">
+          <WorldMapGame
+            lessons={LESSONS}
+            stages={STAGES}
+            statusOf={statusOf}
+            onOpenLesson={openLesson}
+            isCourseDone={isCourseDone}
+            completedCount={completedSet.size}
+            topicGoal={topicGoal}
+            fallback={
               <TradingTrailMap
                 lessons={LESSONS}
                 stages={STAGES}
@@ -543,11 +555,12 @@ export const LearnPage: React.FC = () => {
                 completedCount={completedSet.size}
                 world={isGuest ? 'city' : customization.learnWorld}
               />
-            </div>
-          </div>
-        </main>
+            }
+          />
+        </div>
+      </section>
 
-        <aside className="space-y-5">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           <section data-tour="learn-progress" className="note-card p-6">
             <h2 className="note-display text-xl font-extrabold text-[var(--text)]">Tu progreso</h2>
             <div className="mt-4 flex items-baseline justify-between">
@@ -645,7 +658,6 @@ export const LearnPage: React.FC = () => {
               Empiezas como principiante con economía y mercados, pasas a intermedio con indicadores, blockchain y riesgo, y terminas en avanzado con DeFi.
             </p>
           </section>
-        </aside>
       </div>
 
       {finishedTopic !== null && (
