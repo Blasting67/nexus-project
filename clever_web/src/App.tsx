@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Navbar } from './components/Navbar'
 import { PageTutorial } from './components/PageTutorial'
 import { ToastContainer, type ToastData } from './components/Toast'
@@ -30,15 +30,17 @@ const REMOVED_PATHS = ['/experiencias', '/misiones', '/mentor', '/logros', '/ran
 const MemberPage = lazy(() => loadMemberPage().then((m) => ({ default: m.MemberPage })))
 
 const MainAppContent: React.FC = () => {
+  const { pathname } = useLocation()
   const { toasts, dismissToast, user, isGuest } = usePlatform()
   const [customization] = useProfileCustomization(user.username)
   const hasRail = !isGuest && customization.navStyle === 'sidebar'
+  const isFullPageCanvas = pathname === '/conocenos'
 
   return (
     <div className={`flex flex-col min-h-screen text-[var(--text)] pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0 ${hasRail ? 'md:pl-[76px]' : ''}`}>
       <Navbar />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+      <main className={isFullPageCanvas ? 'flex-1 w-full flex flex-col relative' : 'flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6'}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/aprender" element={<LearnPage />} />
@@ -74,24 +76,26 @@ const MainAppContent: React.FC = () => {
 
       <PageTutorial />
 
-      <footer className="border-t border-[var(--border)] bg-[var(--bg-alt)] px-6 py-4 text-xs text-[var(--text-muted)]">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-[var(--text)]">CLEVER</span>
-            <span>&bull;</span>
-            <span>Plataforma de aprendizaje en trading, blockchain y finanzas digitales</span>
+      {!isFullPageCanvas && (
+        <footer className="border-t border-[var(--border)] bg-[var(--bg-alt)] px-6 py-4 text-xs text-[var(--text-muted)]">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-[var(--text)]">CLEVER</span>
+              <span>&bull;</span>
+              <span>Plataforma de aprendizaje en trading, blockchain y finanzas digitales</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+              <Link to="/terminos" className="font-semibold text-[var(--text)] underline-offset-4 hover:text-[var(--primary)] hover:underline">
+                Términos y condiciones
+              </Link>
+              <span>&bull;</span>
+              <span className="font-mono">{TOTAL_TOPICS} temas</span>
+              <span>&bull;</span>
+              <span className="font-mono">{TOTAL_LESSONS} lecciones</span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px]">
-            <Link to="/terminos" className="font-semibold text-[var(--text)] underline-offset-4 hover:text-[var(--primary)] hover:underline">
-              Términos y condiciones
-            </Link>
-            <span>&bull;</span>
-            <span className="font-mono">{TOTAL_TOPICS} temas</span>
-            <span>&bull;</span>
-            <span className="font-mono">{TOTAL_LESSONS} lecciones</span>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       <ToastContainer toasts={toasts as ToastData[]} onDismiss={dismissToast} />
     </div>
