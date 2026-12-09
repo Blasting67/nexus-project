@@ -332,6 +332,61 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, isDone, onOpenPa
 
   const rich = hasRichLesson(lesson.id)
 
+  if (rich) {
+    return (
+      <div className="note-home lesson-editorial mx-auto max-w-6xl space-y-6 py-5">
+        <nav aria-label="Ruta" className="flex flex-wrap items-center gap-2 text-[13.5px] text-[var(--text-muted)]">
+          <button type="button" onClick={onOpenPath} className="font-semibold transition-colors hover:text-[var(--ink)]">
+            Aprender
+          </button>
+          <span className="text-[var(--text-dim)]">/</span>
+          <button type="button" onClick={onOpenPath} className="font-semibold transition-colors hover:text-[var(--ink)]">
+            Tema {topic.number}: {topic.shortTitle}
+          </button>
+          <span className="text-[var(--text-dim)]">/</span>
+          <span className="font-semibold text-[var(--text)]">Lección {lesson.id}</span>
+        </nav>
+
+        <header className="grid gap-6 border-b-2 border-[var(--text)] pb-6 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-end">
+          <div>
+            <div className="note-num inline-block border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 font-mono text-[12px] font-bold text-[var(--ink)]">
+              Lección {lesson.id} &mdash; {lesson.index + 1} de {TOTAL_LESSONS}
+            </div>
+            <h1 className="ed-title mt-3 max-w-[22ch] text-[clamp(2rem,4.2vw,3.2rem)] font-black leading-[1.03] text-[var(--text)] [text-wrap:balance]">
+              {lesson.title}
+            </h1>
+            <p className="mt-3 max-w-[62ch] text-[16.5px] leading-relaxed text-[var(--text-muted)]">{lesson.description}.</p>
+          </div>
+          <div className="grid grid-cols-2 border border-[var(--rule)] bg-[var(--surface)] lg:grid-cols-1">
+            <div className="border-b-0 border-r border-[var(--rule)] px-4 py-3 lg:border-b lg:border-r-0">
+              <div className="text-[11.5px] font-semibold text-[var(--text-muted)]">Nivel</div>
+              <div className="mt-0.5 text-[14.5px] font-bold text-[var(--text)]">{lesson.level}</div>
+            </div>
+            <div className="px-4 py-3">
+              <div className="text-[11.5px] font-semibold text-[var(--text-muted)]">Estado</div>
+              <div className="mt-0.5 flex items-center gap-2 text-[14.5px] font-bold text-[var(--ink)]">
+                <i className={`fa-solid ${isDone ? 'fa-check' : 'fa-book-open'} text-[12px]`}></i>
+                {isDone ? 'Completada' : 'En curso'}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <Suspense
+          fallback={
+            <div className="space-y-4" aria-busy="true" aria-label="Cargando lección">
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="h-32 animate-pulse border border-[var(--rule)] bg-[var(--paper)]"></div>
+              ))}
+            </div>
+          }
+        >
+          <RichLesson lessonId={lesson.id} objective={lesson.objective} keywords={lesson.keywords} footer={footer} />
+        </Suspense>
+      </div>
+    )
+  }
+
   return (
     <div className="note-home mx-auto max-w-6xl space-y-8 py-6">
       <nav aria-label="Ruta" className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">

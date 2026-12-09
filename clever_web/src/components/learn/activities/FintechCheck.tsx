@@ -120,10 +120,10 @@ export const FintechCheck: React.FC<{ onComplete?: () => void }> = ({ onComplete
       free={
         finished && index >= PLATFORMS.length ? (
           <div className="lab-pop space-y-4 text-center">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--ink)] text-[28px] text-[var(--bg)]">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center bg-[var(--text)] text-[26px] text-[var(--bg)]">
               <i className={`fa-solid ${score === PLATFORMS.length ? 'fa-trophy' : 'fa-shield-halved'}`}></i>
             </div>
-            <div className="note-display note-num text-[28px] font-black text-[var(--text)]">
+            <div className="ed-title note-num text-[28px] font-black text-[var(--text)]">
               {score} de {PLATFORMS.length}
             </div>
             <p className="mx-auto max-w-[52ch] text-[15.5px] leading-relaxed text-[var(--text)]">
@@ -131,7 +131,7 @@ export const FintechCheck: React.FC<{ onComplete?: () => void }> = ({ onComplete
                 ? 'Detectaste todas las señales. Recuerda: registro verificable, identificación obligatoria y promesas realistas.'
                 : 'Repasa las señales: registro que puedas comprobar, que te pidan identificarte y que no te garanticen rendimientos altos sin riesgo.'}
             </p>
-            <button type="button" onClick={restart} className="note-btn note-btn-line !h-11 !px-5 text-[15px]">
+            <button type="button" onClick={restart} className="ed-btn ed-btn-line">
               <i className="fa-solid fa-rotate-left text-[12px]"></i>
               Jugar otra vez
             </button>
@@ -146,21 +146,21 @@ export const FintechCheck: React.FC<{ onComplete?: () => void }> = ({ onComplete
                 {PLATFORMS.map((item, itemIndex) => {
                   const answer = answers[itemIndex]
                   const tone = !answer ? 'bg-[var(--paper-2)]' : answer === item.verdict ? 'bg-[var(--good)]' : 'bg-[var(--bad)]'
-                  return <span key={item.name} className={`h-2 w-6 rounded-full ${tone}`}></span>
+                  return <span key={item.name} className={`h-2 w-6 ${tone}`}></span>
                 })}
               </div>
             </div>
-            <article key={current.name} className="lab-pop rounded-[20px] border border-[var(--rule)] bg-[var(--surface)] p-5">
+            <article key={current.name} className="lab-pop border border-[var(--rule)] bg-[var(--surface)] p-5">
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--rule)] bg-[var(--paper)] text-[18px] text-[var(--ink)]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--rule)] bg-[var(--paper)] text-[17px] text-[var(--ink)]">
                   <i className={current.icon}></i>
                 </span>
                 <div>
-                  <div className="note-display text-[19px] font-black text-[var(--text)]">{current.name}</div>
+                  <div className="ed-title text-[19px] font-black text-[var(--text)]">{current.name}</div>
                   <div className="text-[13px] font-semibold text-[var(--text-muted)]">{current.kind}</div>
                 </div>
               </div>
-              <p className="note-display mt-4 rounded-xl bg-[var(--paper)] px-4 py-3 text-[16.5px] font-bold text-[var(--text)]">«{current.promise}»</p>
+              <p className="ed-title mt-4 border-l-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-3 text-[16.5px] font-bold text-[var(--text)]">«{current.promise}»</p>
               <ul className="mt-4 space-y-2">
                 {current.facts.map((fact) => (
                   <li key={fact.text} className="flex gap-3 text-[15px] leading-relaxed text-[var(--text)]">
@@ -175,7 +175,7 @@ export const FintechCheck: React.FC<{ onComplete?: () => void }> = ({ onComplete
                 <button
                   type="button"
                   onClick={() => choose('safe')}
-                  className="flex items-center justify-center gap-2 rounded-2xl border-[1.5px] border-[var(--rule)] bg-[var(--surface)] py-3.5 text-[15.5px] font-bold text-[var(--text)] transition-colors hover:border-[var(--good)] hover:text-[var(--good)]"
+                  className="flex items-center justify-center gap-2 border-[1.5px] border-[var(--rule)] bg-[var(--surface)] py-3.5 text-[15.5px] font-bold text-[var(--text)] transition-colors hover:border-[var(--good)] hover:text-[var(--good)]"
                 >
                   <i className="fa-solid fa-shield-halved"></i>
                   Confiable
@@ -183,7 +183,7 @@ export const FintechCheck: React.FC<{ onComplete?: () => void }> = ({ onComplete
                 <button
                   type="button"
                   onClick={() => choose('risky')}
-                  className="flex items-center justify-center gap-2 rounded-2xl border-[1.5px] border-[var(--rule)] bg-[var(--surface)] py-3.5 text-[15.5px] font-bold text-[var(--text)] transition-colors hover:border-[var(--bad)] hover:text-[var(--bad)]"
+                  className="flex items-center justify-center gap-2 border-[1.5px] border-[var(--rule)] bg-[var(--surface)] py-3.5 text-[15.5px] font-bold text-[var(--text)] transition-colors hover:border-[var(--bad)] hover:text-[var(--bad)]"
                 >
                   <i className="fa-solid fa-triangle-exclamation"></i>
                   Sospechosa
@@ -191,7 +191,7 @@ export const FintechCheck: React.FC<{ onComplete?: () => void }> = ({ onComplete
               </div>
             ) : (
               <div
-                className={`lab-pop rounded-[18px] border-[1.5px] p-4 ${picked === current.verdict ? 'border-[var(--good)] bg-[color-mix(in_srgb,var(--good)_9%,var(--surface))]' : 'border-[var(--bad)] bg-[color-mix(in_srgb,var(--bad)_8%,var(--surface))]'}`}
+                className={`lab-pop border-[1.5px] p-4 ${picked === current.verdict ? 'border-[var(--good)] bg-[color-mix(in_srgb,var(--good)_9%,var(--surface))]' : 'border-[var(--bad)] bg-[color-mix(in_srgb,var(--bad)_8%,var(--surface))]'}`}
                 aria-live="polite"
               >
                 <div className="flex items-center gap-2 text-[15.5px] font-extrabold" style={{ color: picked === current.verdict ? 'var(--good)' : 'var(--bad)' }}>
@@ -213,7 +213,7 @@ export const FintechCheck: React.FC<{ onComplete?: () => void }> = ({ onComplete
                       if (index === PLATFORMS.length - 1) onComplete?.()
                       setIndex((value) => value + 1)
                     }}
-                    className="note-btn note-btn-ink !h-10 !px-5 text-[14px]"
+                    className="ed-btn ed-btn-primary !h-10 !px-5 text-[14px]"
                   >
                     {index === PLATFORMS.length - 1 ? 'Ver resultado' : 'Siguiente'}
                     <i className="fa-solid fa-arrow-right text-[12px]"></i>

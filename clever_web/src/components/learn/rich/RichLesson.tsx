@@ -250,7 +250,7 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
     return (
       <div key={blockKey} className="space-y-2.5">
         <div
-          className={`flex items-start gap-2.5 rounded-2xl px-3.5 py-2.5 text-[14px] font-semibold leading-snug ${done ? 'bg-[color-mix(in_srgb,var(--good)_12%,var(--surface))] text-[var(--good)]' : 'border border-dashed border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_6%,var(--surface))] text-[var(--ink)]'}`}
+          className={`flex items-start gap-2.5 border-l-[3px] px-3.5 py-2.5 text-[14px] font-semibold leading-snug ${done ? 'border-[var(--good)] bg-[color-mix(in_srgb,var(--good)_10%,var(--surface))] text-[var(--good)]' : 'border-[var(--ink)] bg-[color-mix(in_srgb,var(--ink)_6%,var(--surface))] text-[var(--ink)]'}`}
           aria-live="polite"
         >
           <i className={`fa-solid ${done ? 'fa-circle-check' : 'fa-hand-pointer'} mt-0.5 text-[13px]`}></i>
@@ -263,18 +263,18 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
 
   const renderReview = () => (
     <div className="space-y-5">
-      <div className="rounded-[20px] border border-[var(--rule)] bg-[var(--surface)] p-5">
+      <div className="border border-[var(--rule)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[15px] text-[var(--text)]">Marca lo que ya podrías explicarle a alguien más.</p>
-          <span className="note-num rounded-full bg-[var(--paper)] px-3 py-1 text-[13px] font-bold text-[var(--ink)]">
+          <p className="text-[15px] font-medium text-[var(--text)]">Marca lo que ya podrías explicarle a alguien más.</p>
+          <span className="note-num border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-0.5 text-[13px] font-bold text-[var(--ink)]">
             {selfDone} de {content.closing.selfCheck.length}
           </span>
         </div>
-        <ul className="mt-3 space-y-1">
+        <ul className="mt-3 divide-y divide-[var(--rule)] border-t border-[var(--rule)]">
           {content.closing.selfCheck.map((item, itemIndex) => (
             <li key={item}>
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-[var(--paper)]">
-                <input type="checkbox" checked={Boolean(stored.self[itemIndex])} onChange={() => toggleList('self', itemIndex)} className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-[var(--ink)]" />
+              <label className="flex cursor-pointer items-start gap-3 px-1 py-2.5 transition-colors hover:bg-[var(--paper)]">
+                <input type="checkbox" checked={Boolean(stored.self[itemIndex])} onChange={() => toggleList('self', itemIndex)} className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[var(--ink)]" />
                 <span className={`text-[15.5px] leading-relaxed ${stored.self[itemIndex] ? 'text-[var(--text-muted)] line-through decoration-[var(--rule)]' : 'text-[var(--text)]'}`}>{item}</span>
               </label>
             </li>
@@ -284,14 +284,14 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
           <p className="mt-2 text-[14px] text-[var(--text-muted)]">Lo que no marcaste, repásalo desde la lista de partes antes del quiz.</p>
         )}
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {content.closing.practice.map((item) => {
+      <div className="grid border border-[var(--rule)] md:grid-cols-2 md:divide-x md:divide-[var(--rule)]">
+        {content.closing.practice.map((item, idx) => {
           const external = item.url?.startsWith('http')
-          const linkClass = 'mt-auto inline-flex items-center gap-2 self-start pt-3 text-[14.5px] font-bold text-[var(--ink)] underline-offset-4 hover:underline'
+          const linkClass = 'mt-auto inline-flex items-center gap-2 self-start pt-3 text-[14.5px] font-bold text-[var(--ink)] underline underline-offset-4'
           return (
-            <div key={item.title} className="flex flex-col rounded-[20px] border border-[var(--rule)] bg-[var(--surface)] p-5">
-              <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">PRACTICA POR TU CUENTA · OPCIONAL</div>
-              <div className="note-display mt-1 text-[17px] font-extrabold text-[var(--text)]">{item.title}</div>
+            <div key={item.title} className={`flex flex-col bg-[var(--surface)] p-5 ${idx > 0 ? 'border-t border-[var(--rule)] md:border-t-0' : ''}`}>
+              <div className="text-[11.5px] font-bold text-[var(--ink)]">Práctica por tu cuenta &mdash; opcional</div>
+              <div className="ed-title mt-1 text-[17.5px] font-extrabold text-[var(--text)]">{item.title}</div>
               <p className="mt-1 text-[15px] leading-relaxed text-[var(--text)]">{item.text}</p>
               {item.url &&
                 (external ? (
@@ -309,7 +309,7 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
           )
         })}
       </div>
-      <details className="rounded-[20px] border border-dashed border-[var(--rule)] bg-[var(--paper)] px-5 py-4">
+      <details className="border border-[var(--rule)] bg-[var(--paper)] px-5 py-4">
         <summary className="cursor-pointer text-[15px] font-bold text-[var(--text)]">Fuentes confiables de esta lección</summary>
         <ul className="mt-3 space-y-1.5">
           {content.closing.sources.map((source) => (
@@ -341,135 +341,158 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
             ? 'Pregunta de refuerzo'
             : 'Continuar'
 
+  const chapterLabel = chapter.kicker ? chapter.kicker.charAt(0) + chapter.kicker.slice(1).toLowerCase() : chapter.title
+
   return (
     <GlossaryContext.Provider value={content.glossary}>
       <style>{LAB_STYLES + RICH_STYLES}</style>
-      <div className="lab-root grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
-        <div ref={playerRef} className="min-w-0 scroll-mt-24 space-y-4">
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-3 text-[13.5px]">
-              <span className="min-w-0 truncate font-bold text-[var(--text)]">{step.title}</span>
-              <span className="note-num shrink-0 font-bold text-[var(--text-muted)]">
-                Paso {index + 1} de {total}
-              </span>
-            </div>
-            <div className="flex gap-1" aria-hidden="true">
-              {steps.map((item, stepIndex) => (
-                <span
-                  key={item.key}
-                  className={`h-1.5 flex-1 rounded-full transition-colors ${stepIndex === index ? 'bg-[var(--ink)]' : stepIndex < furthest || stepIndex < index ? 'bg-[color-mix(in_srgb,var(--ink)_45%,var(--paper-2))]' : 'bg-[var(--paper-2)]'} ${stepIndex > 0 && steps[stepIndex - 1].chapter !== item.chapter ? 'ml-1.5' : ''}`}
-                ></span>
-              ))}
-            </div>
+      <div className="lab-root space-y-5">
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-3 text-[13.5px]">
+            <span className="min-w-0 truncate font-bold text-[var(--text)]">{step.title}</span>
+            <span className="note-num shrink-0 font-bold text-[var(--text-muted)]">
+              Paso {index + 1} de {total}
+            </span>
           </div>
-
-          <section
-            key={step.key}
-            className="rich-in rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_20px_50px_-36px_rgba(10,20,40,.45)] sm:p-7"
-            aria-labelledby={step.kind === 'quiz' ? undefined : 'paso-titulo'}
-            aria-label={step.kind === 'quiz' ? 'Quiz final' : undefined}
-          >
-            {step.kind !== 'quiz' && (
-              <>
-                <div className="flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-[0.13em] text-[var(--ink)]">
-                  <i className={`${step.kind === 'check' ? 'fa-solid fa-circle-check' : chapter.icon} text-[12px]`}></i>
-                  {step.kind === 'check'
-                    ? `${chapter.kicker} · Pregunta de refuerzo`
-                    : step.kind === 'review'
-                      ? chapter.title
-                      : `${chapter.kicker} · Parte ${partIndex + 1} de ${chapterSteps.filter((item) => item.kind === 'content').length}`}
-                </div>
-                <h2 id="paso-titulo" className="note-display mt-1.5 text-[clamp(1.45rem,3vw,1.9rem)] font-black leading-tight text-[var(--text)]">
-                  {step.kind === 'check' ? 'Pon a prueba lo que acabas de ver' : step.title}
-                </h2>
-              </>
-            )}
-            {index === 0 && (
-              <p className="mt-3 flex gap-2.5 rounded-2xl bg-[var(--paper)] px-4 py-3 text-[15px] leading-relaxed text-[var(--text)]">
-                <i className="fa-solid fa-bullseye mt-1 text-[13px] text-[var(--ink)]"></i>
-                <span>
-                  <strong>Objetivo: </strong>
-                  {objective}.
-                </span>
-              </p>
-            )}
-
-            <div className={step.kind === 'quiz' ? 'space-y-5' : 'mt-5 space-y-5'}>{step.kind === 'review' ? renderReview() : step.kind === 'quiz' ? footer : step.blocks.map(renderBlock)}</div>
-
-            {step.kind !== 'quiz' && (
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule)] pt-5">
-                {index > 0 ? (
-                  <button type="button" onClick={() => goTo(index - 1)} className="note-btn note-btn-line !h-11 !px-5 text-[15px]">
-                    <i className="fa-solid fa-arrow-left text-[12px]"></i>
-                    Anterior
-                  </button>
-                ) : (
-                  <span></span>
-                )}
-                <div className="flex items-center gap-3">
-                  {!stepDone && (
-                    <span className="text-[13.5px] font-semibold text-[var(--text-muted)]">{step.kind === 'check' ? 'Responde bien para continuar' : 'Completa la actividad para continuar'}</span>
-                  )}
-                  <button type="button" onClick={() => goTo(index + 1)} disabled={!stepDone} className="note-btn note-btn-ink !h-11 !px-6 text-[15px] disabled:cursor-not-allowed disabled:opacity-45">
-                    {nextLabel}
-                    <i className="fa-solid fa-arrow-right text-[12px]"></i>
-                  </button>
-                </div>
-              </div>
-            )}
-            {step.kind === 'quiz' && (
-              <div className="mt-6 border-t border-[var(--rule)] pt-5">
-                <button type="button" onClick={() => goTo(index - 1)} className="note-btn note-btn-line !h-11 !px-5 text-[15px]">
-                  <i className="fa-solid fa-arrow-left text-[12px]"></i>
-                  Volver al repaso
-                </button>
-              </div>
-            )}
-          </section>
+          <div className="flex gap-1" aria-hidden="true">
+            {steps.map((item, stepIndex) => (
+              <span
+                key={item.key}
+                className={`h-1.5 flex-1 transition-colors ${stepIndex === index ? 'bg-[var(--text)]' : stepIndex < furthest || stepIndex < index ? 'bg-[var(--ink)]' : 'bg-[var(--paper-2)]'} ${stepIndex > 0 && steps[stepIndex - 1].chapter !== item.chapter ? 'ml-2' : ''}`}
+              ></span>
+            ))}
+          </div>
         </div>
 
-        <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block">
-          <nav aria-label="Partes de la lección" className="note-card p-5">
-            <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">TU RECORRIDO</div>
-            <ol className="mt-3 space-y-1">
-              {chapters.map((item, chapterIndex) => {
-                const state = chapterState(chapterIndex)
-                const firstStep = steps.findIndex((entry) => entry.chapter === chapterIndex)
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      disabled={state === 'locked'}
-                      onClick={() => goTo(firstStep)}
-                      aria-current={state === 'current' ? 'step' : undefined}
-                      className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[14.5px] transition-colors disabled:cursor-not-allowed ${state === 'current' ? 'bg-[color-mix(in_srgb,var(--ink)_9%,transparent)] font-bold text-[var(--ink)]' : state === 'locked' ? 'font-medium text-[var(--text-muted)] opacity-70' : 'font-medium text-[var(--text)] hover:bg-[var(--paper)]'}`}
-                    >
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10.5px] ${state === 'done' ? 'bg-[var(--good)] text-white' : state === 'current' ? 'bg-[var(--ink)] text-[var(--bg)]' : 'border border-[var(--rule)] text-[var(--ink)]'}`}
+        <div className="grid gap-8 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-start">
+          <aside className="hidden space-y-6 lg:sticky lg:top-24 lg:block lg:border-r lg:border-[var(--rule)] lg:pr-6">
+            <nav aria-label="Partes de la lección">
+              <div className="text-[12px] font-bold text-[var(--text-muted)]">Tu recorrido</div>
+              <ol className="mt-3 space-y-1">
+                {chapters.map((item, chapterIndex) => {
+                  const state = chapterState(chapterIndex)
+                  const firstStep = steps.findIndex((entry) => entry.chapter === chapterIndex)
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        disabled={state === 'locked'}
+                        onClick={() => goTo(firstStep)}
+                        aria-current={state === 'current' ? 'step' : undefined}
+                        className={`flex w-full items-center gap-2.5 border-l-2 py-2 pl-3 pr-2 text-left text-[14px] transition-colors disabled:cursor-not-allowed ${
+                          state === 'current'
+                            ? 'border-[var(--text)] bg-[var(--paper)] font-bold text-[var(--text)]'
+                            : state === 'locked'
+                              ? 'border-transparent font-medium text-[var(--text-muted)] opacity-60'
+                              : 'border-transparent font-medium text-[var(--text)] hover:border-[var(--ink)] hover:bg-[var(--paper)]'
+                        }`}
                       >
-                        <i className={state === 'done' ? 'fa-solid fa-check' : state === 'locked' ? 'fa-solid fa-lock' : item.icon}></i>
-                      </span>
-                      <span className="min-w-0 flex-1 leading-snug">{item.title}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ol>
-          </nav>
-          <div className="note-card p-5">
-            <div className="note-wide text-[10px] font-extrabold text-[var(--ink)]">PALABRAS CLAVE</div>
-            <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-              <RichText text="Las palabras subrayadas en la lección se pueden tocar para ver qué significan." />
-            </p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {keywords.map((keyword) => (
-                <span key={keyword} className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 text-[13px] font-medium text-[var(--text)]">
-                  {keyword}
-                </span>
-              ))}
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center border text-[10px] ${
+                            state === 'done'
+                              ? 'border-[var(--good)] bg-[var(--good)] text-white'
+                              : state === 'current'
+                                ? 'border-[var(--text)] bg-[var(--text)] text-[var(--bg)]'
+                                : 'border-[var(--rule)] text-[var(--ink)]'
+                          }`}
+                        >
+                          <i className={state === 'done' ? 'fa-solid fa-check' : state === 'locked' ? 'fa-solid fa-lock' : item.icon}></i>
+                        </span>
+                        <span className="min-w-0 flex-1 leading-snug">{item.title}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+            </nav>
+
+            <div className="border-t border-[var(--rule)] pt-5">
+              <div className="text-[12px] font-bold text-[var(--text-muted)]">Palabras clave</div>
+              <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-muted)]">
+                Las palabras subrayadas en la lección se pueden tocar para ver qué significan.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {keywords.map((keyword) => (
+                  <span key={keyword} className="border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 text-[12.5px] font-medium text-[var(--text)]">
+                    {keyword}
+                  </span>
+                ))}
+              </div>
             </div>
+          </aside>
+
+          <div ref={playerRef} className="min-w-0 scroll-mt-24">
+            <section
+              key={step.key}
+              className="rich-in border border-[var(--rule)] border-t-2 border-t-[var(--text)] bg-[var(--surface)] p-5 sm:p-7"
+              aria-labelledby={step.kind === 'quiz' ? undefined : 'paso-titulo'}
+              aria-label={step.kind === 'quiz' ? 'Quiz final' : undefined}
+            >
+              {step.kind !== 'quiz' && (
+                <div className="border-b border-[var(--rule)] pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-bold text-[var(--ink)]">
+                    <span className="flex items-center gap-2">
+                      <i className={`${step.kind === 'check' ? 'fa-solid fa-circle-check' : chapter.icon} text-[12px]`}></i>
+                      {step.kind === 'check'
+                        ? `${chapterLabel} / Pregunta de refuerzo`
+                        : step.kind === 'review'
+                          ? chapter.title
+                          : `${chapterLabel} / Parte ${partIndex + 1} de ${chapterSteps.filter((item) => item.kind === 'content').length}`}
+                    </span>
+                    <span className="note-num text-[var(--text-muted)]">
+                      {index + 1} / {total}
+                    </span>
+                  </div>
+                  <h2 id="paso-titulo" className="ed-title mt-2 text-[clamp(1.4rem,2.9vw,1.9rem)] font-black leading-tight text-[var(--text)]">
+                    {step.kind === 'check' ? 'Pon a prueba lo que acabas de ver' : step.title}
+                  </h2>
+                </div>
+              )}
+
+              {index === 0 && (
+                <p className="mt-4 flex gap-2.5 border-l-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-3 text-[15px] leading-relaxed text-[var(--text)]">
+                  <i className="fa-solid fa-bullseye mt-1 text-[13px] text-[var(--ink)]"></i>
+                  <span>
+                    <strong>Objetivo: </strong>
+                    {objective}.
+                  </span>
+                </p>
+              )}
+
+              <div className={step.kind === 'quiz' ? 'space-y-5' : 'mt-5 space-y-6'}>{step.kind === 'review' ? renderReview() : step.kind === 'quiz' ? footer : step.blocks.map(renderBlock)}</div>
+
+              {step.kind !== 'quiz' && (
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule)] pt-5">
+                  {index > 0 ? (
+                    <button type="button" onClick={() => goTo(index - 1)} className="ed-btn ed-btn-line">
+                      <i className="fa-solid fa-arrow-left text-[12px]"></i>
+                      Anterior
+                    </button>
+                  ) : (
+                    <span></span>
+                  )}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {!stepDone && (
+                      <span className="text-[13.5px] font-semibold text-[var(--text-muted)]">{step.kind === 'check' ? 'Responde bien para continuar' : 'Completa la actividad para continuar'}</span>
+                    )}
+                    <button type="button" onClick={() => goTo(index + 1)} disabled={!stepDone} className="ed-btn ed-btn-primary disabled:cursor-not-allowed disabled:opacity-45">
+                      {nextLabel}
+                      <i className="fa-solid fa-arrow-right text-[12px]"></i>
+                    </button>
+                  </div>
+                </div>
+              )}
+              {step.kind === 'quiz' && (
+                <div className="mt-6 border-t border-[var(--rule)] pt-5">
+                  <button type="button" onClick={() => goTo(index - 1)} className="ed-btn ed-btn-line">
+                    <i className="fa-solid fa-arrow-left text-[12px]"></i>
+                    Volver al repaso
+                  </button>
+                </div>
+              )}
+            </section>
           </div>
-        </aside>
+        </div>
       </div>
     </GlossaryContext.Provider>
   )
