@@ -17,6 +17,8 @@ import {
   STAT_OPTIONS,
 } from '../data/profileCustomizationOptions'
 import type { ProfileCustomization, StatId, UnlockRule } from '../types/profileCustomization'
+import { userService } from './userService'
+import type { BackendCustomization } from './userService'
 
 const orderList = <T extends string>(raw: unknown, valid: { id: T }[]): T[] => {
   const ids = valid.map((item) => item.id)
@@ -112,11 +114,132 @@ export const getProfileCustomization = (username: string): ProfileCustomization 
   return cache.value
 }
 
+const userIds = new Map<string, number>()
+const serverOwned = new Map<string, Set<string>>()
+const pushTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+const toBackendPayload = (value: ProfileCustomization) => ({
+  banner_style: value.bannerStyle,
+  banner_color_a: value.bannerColorA || null,
+  banner_color_b: value.bannerColorB || null,
+  banner_speed: value.bannerSpeed,
+  frame_style: value.frameStyle,
+  frame_color: value.frameColor || null,
+  avatar_shape: value.avatarShape,
+  show_level_ring: value.showLevelRing,
+  status_text: value.status || null,
+  status_icon: value.statusIcon,
+  profile_layout: value.profileLayout,
+  nav_style: value.navStyle,
+  learn_world: value.learnWorld,
+  density: value.density,
+  glow: value.glow,
+  tilt: value.tilt,
+  show_streak_calendar: value.showStreakCalendar,
+  show_level_journey: value.showLevelJourney,
+  home_greeting: value.homeGreeting,
+  home_greeting_text: value.homeGreetingText || null,
+  home_lesson_bg: value.homeLessonBg,
+  home_sidebar_left: value.homeSidebarLeft,
+  home_mascot: value.homeMascot,
+  home_credential_cover: value.homeCredentialCover,
+  home_compact: value.homeCompact,
+  home_layout_config: {
+    homeMain: value.homeMain,
+    homeSide: value.homeSide,
+    homeHidden: value.homeHidden,
+    visibleStats: value.visibleStats,
+    pinnedAchievements: value.pinnedAchievements,
+  },
+})
+
+const fromBackendCustomization = (data: BackendCustomization, local: ProfileCustomization): ProfileCustomization => {
+  const layout = (data.home_layout_config || {}) as Partial<ProfileCustomization>
+  return sanitizeCustomization({
+    bannerStyle: data.banner_style as ProfileCustomization['bannerStyle'],
+    bannerColorA: data.banner_color_a || '',
+    bannerColorB: data.banner_color_b || '',
+    bannerSpeed: data.banner_speed,
+    frameStyle: data.frame_style as ProfileCustomization['frameStyle'],
+    frameColor: data.frame_color || '',
+    avatarShape: data.avatar_shape as ProfileCustomization['avatarShape'],
+    showLevelRing: data.show_level_ring,
+    status: data.status_text || '',
+    statusIcon: data.status_icon,
+    profileLayout: data.profile_layout as ProfileCustomization['profileLayout'],
+    navStyle: data.nav_style as ProfileCustomization['navStyle'],
+    learnWorld: data.learn_world as ProfileCustomization['learnWorld'],
+    density: data.density as ProfileCustomization['density'],
+    glow: data.glow,
+    tilt: data.tilt,
+    showStreakCalendar: data.show_streak_calendar,
+    showLevelJourney: data.show_level_journey,
+    homeGreeting: data.home_greeting as ProfileCustomization['homeGreeting'],
+    homeGreetingText: data.home_greeting_text || '',
+    homeLessonBg: data.home_lesson_bg as ProfileCustomization['homeLessonBg'],
+    homeSidebarLeft: data.home_sidebar_left,
+    homeMascot: data.home_mascot,
+    homeCredentialCover: data.home_credential_cover,
+    homeCompact: data.home_compact,
+    homeMain: layout.homeMain,
+    homeSide: layout.homeSide,
+    homeHidden: layout.homeHidden,
+    visibleStats: layout.visibleStats,
+    pinnedAchievements: layout.pinnedAchievements,
+    owned: Array.from(new Set([...data.owned, ...local.owned])),
+    adminMode: local.adminMode,
+  })
+}
+
+const pushToBackend = async (username: string) => {
+  const userId = userIds.get(username)
+  if (!userId) return
+  const value = getProfileCustomization(username)
+  try {
+    await userService.updateCustomization(userId, toBackendPayload(value))
+    const known = serverOwned.get(username) || new Set<string>()
+    for (const key of value.owned) {
+      if (known.has(key)) continue
+      await userService.addOwnedItem(userId, key)
+      known.add(key)
+    }
+    serverOwned.set(username, known)
+  } catch {
+    return
+  }
+}
+
+const schedulePush = (username: string) => {
+  if (!userIds.has(username)) return
+  const existing = pushTimers.get(username)
+  if (existing) clearTimeout(existing)
+  pushTimers.set(
+    username,
+    setTimeout(() => {
+      pushTimers.delete(username)
+      void pushToBackend(username)
+    }, 600),
+  )
+}
+
+export const syncProfileCustomization = async (userId: number, username: string): Promise<void> => {
+  userIds.set(username, userId)
+  const local = getProfileCustomization(username)
+  const data = await userService.getCustomization(userId)
+  serverOwned.set(username, new Set(data.owned))
+  const next = fromBackendCustomization(data, local)
+  saveProfileCustomization(username, next)
+  cache = { username, value: next }
+  notify()
+  if (next.owned.some((key) => !data.owned.includes(key))) schedulePush(username)
+}
+
 export const updateProfileCustomization = (username: string, patch: Partial<ProfileCustomization>): boolean => {
   const next = sanitizeCustomization({ ...getProfileCustomization(username), ...patch })
   const ok = saveProfileCustomization(username, next)
   cache = { username, value: next }
   notify()
+  schedulePush(username)
   return ok
 }
 
