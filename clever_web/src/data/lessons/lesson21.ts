@@ -128,6 +128,8 @@ export const LESSON_21: RichLessonContent = {
         { type: 'step', title: 'Los cinco tipos de gráfico' },
         {
           type: 'cards',
+          flipLabel: 'Ver más',
+          backLabel: 'en la práctica',
           hint: 'Toca cada tarjeta para ver su ventaja y su límite.',
           cards: [
             {

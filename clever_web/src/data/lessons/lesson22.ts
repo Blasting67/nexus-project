@@ -225,6 +225,8 @@ export const LESSON_22: RichLessonContent = {
         { type: 'step', title: 'Tres escenarios para reconocer' },
         {
           type: 'cards',
+          flipLabel: 'Ver más',
+          backLabel: 'en la práctica',
           hint: 'Toca cada tarjeta para ver qué hace el volumen.',
           cards: [
             {

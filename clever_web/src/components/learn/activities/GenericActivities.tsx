@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react'
 import type { RichBlock } from '../../../data/lessons/richLessonTypes'
 import { createRandom } from '../../../data/quiz/quizEngine'
 import { MathText } from '../labs/MathText'
+import { Calculator } from './Calculator'
 import { CandleChart } from './CandleChart'
 
 type BlockOf<T extends RichBlock['type']> = Extract<RichBlock, { type: T }>
@@ -32,7 +33,7 @@ const Frame: React.FC<{ icon: string; title: string; prompt: string; children: R
         <p className="mt-0.5 text-[15px] leading-relaxed text-[var(--text)]">{prompt}</p>
       </div>
     </div>
-    <div className="p-4 sm:p-5">{children}</div>
+    <div className="@container p-4 sm:p-5">{children}</div>
   </div>
 )
 
@@ -220,82 +221,94 @@ export const CalcActivity: React.FC<ActivityProps<'calc'>> = ({ block, onComplet
 
   return (
     <Frame icon="fa-solid fa-calculator" title={block.title || 'Calcula'} prompt={block.prompt}>
-      {block.data && (
-        <ul className="mb-4 space-y-1.5 bg-[var(--paper)] px-4 py-3">
-          {block.data.map((line) => (
-            <li key={line} className="flex gap-2.5 text-[15px] leading-relaxed text-[var(--text)]">
-              <i className="fa-solid fa-angle-right mt-1.5 text-[11px] text-[var(--ink)]"></i>
-              <MathText text={line} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {status === 'right' ? (
-        <div className="rich-in bg-[color-mix(in_srgb,var(--good)_10%,var(--surface))] px-4 py-3">
-          <div className="flex items-center gap-2 text-[15px] font-bold text-[var(--good)]">
-            <i className="fa-solid fa-circle-check"></i>
-            Correcto
-          </div>
-          <ol className="mt-2 space-y-1">
-            {block.solution.map((line, index) => (
-              <li key={line} className="lab-math flex gap-2.5 text-[15px] leading-relaxed text-[var(--text)]">
-                <span className="note-num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border border-[var(--rule)] text-[10.5px] font-bold text-[var(--ink)]">{index + 1}</span>
-                <MathText text={line} />
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : (
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            check()
-          }}
-        >
-          <div className="min-w-[200px] flex-1">
-            <label htmlFor={id} className="text-[13.5px] font-semibold text-[var(--text)]">
-              Tu resultado
-            </label>
-            <div className="mt-1 flex items-center border-[1.5px] border-[var(--rule)] bg-[var(--surface)] px-3 focus-within:border-[var(--ink)]">
-              {block.prefix && <span className="text-[var(--text-muted)]">{block.prefix}</span>}
-              <input
-                id={id}
-                inputMode={block.answer < 0 ? 'text' : 'decimal'}
-                value={raw}
-                onChange={(event) => {
-                  setRaw(withCommas(event.target.value))
-                  setStatus('idle')
-                }}
-                placeholder="0"
-                className="note-num h-11 w-full bg-transparent px-2 text-[16px] font-bold text-[var(--text)] outline-none"
-              />
-              {block.suffix && <span className="text-[var(--text-muted)]">{block.suffix}</span>}
-            </div>
-          </div>
-          <button type="submit" disabled={!raw.trim()} className="ed-btn ed-btn-primary disabled:opacity-50">
-            Revisar
-          </button>
-          {status === 'wrong' && (
-            <p className="w-full text-[14px] text-[var(--bad)]" aria-live="polite">
-              Todavía no. {fails >= 2 ? 'Abre la pista para ver por dónde empezar.' : 'Revisa tus operaciones e inténtalo otra vez.'}
-            </p>
+      <div className={status === 'right' ? '' : 'grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)] @2xl:items-start'}>
+        <div className="min-w-0">
+          {block.data && (
+            <ul className="mb-4 space-y-1.5 bg-[var(--paper)] px-4 py-3">
+              {block.data.map((line) => (
+                <li key={line} className="flex gap-2.5 text-[15px] leading-relaxed text-[var(--text)]">
+                  <i className="fa-solid fa-angle-right mt-1.5 text-[11px] text-[var(--ink)]"></i>
+                  <MathText text={line} />
+                </li>
+              ))}
+            </ul>
           )}
-          <div className="w-full">
-            {showHint ? (
-              <p className="rich-in border border-dashed border-[var(--rule)] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--text)]">
-                <i className="fa-regular fa-lightbulb mr-2 text-[var(--ink)]"></i>
-                <MathText text={block.hint} />
-              </p>
-            ) : (
-              <button type="button" onClick={() => setShowHint(true)} className="text-[14px] font-bold text-[var(--ink)] underline-offset-4 hover:underline">
-                <i className="fa-regular fa-lightbulb mr-1.5"></i>
-                Ver una pista
+          {status === 'right' ? (
+            <div className="rich-in bg-[color-mix(in_srgb,var(--good)_10%,var(--surface))] px-4 py-3">
+              <div className="flex items-center gap-2 text-[15px] font-bold text-[var(--good)]">
+                <i className="fa-solid fa-circle-check"></i>
+                Correcto
+              </div>
+              <ol className="mt-2 space-y-1">
+                {block.solution.map((line, index) => (
+                  <li key={line} className="lab-math flex gap-2.5 text-[15px] leading-relaxed text-[var(--text)]">
+                    <span className="note-num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border border-[var(--rule)] text-[10.5px] font-bold text-[var(--ink)]">{index + 1}</span>
+                    <MathText text={line} />
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : (
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault()
+                check()
+              }}
+            >
+              <div className="min-w-[200px] flex-1">
+                <label htmlFor={id} className="text-[13.5px] font-semibold text-[var(--text)]">
+                  Tu resultado
+                </label>
+                <div className="mt-1 flex items-center border-[1.5px] border-[var(--rule)] bg-[var(--surface)] px-3 focus-within:border-[var(--ink)]">
+                  {block.prefix && <span className="text-[var(--text-muted)]">{block.prefix}</span>}
+                  <input
+                    id={id}
+                    inputMode={block.answer < 0 ? 'text' : 'decimal'}
+                    value={raw}
+                    onChange={(event) => {
+                      setRaw(withCommas(event.target.value))
+                      setStatus('idle')
+                    }}
+                    placeholder="0"
+                    className="note-num h-11 w-full bg-transparent px-2 text-[16px] font-bold text-[var(--text)] outline-none"
+                  />
+                  {block.suffix && <span className="text-[var(--text-muted)]">{block.suffix}</span>}
+                </div>
+              </div>
+              <button type="submit" disabled={!raw.trim()} className="ed-btn ed-btn-primary disabled:opacity-50">
+                Revisar
               </button>
-            )}
-          </div>
-        </form>
-      )}
+              {status === 'wrong' && (
+                <p className="w-full text-[14px] text-[var(--bad)]" aria-live="polite">
+                  Todavía no. {fails >= 2 ? 'Abre la pista para ver por dónde empezar.' : 'Revisa tus operaciones e inténtalo otra vez.'}
+                </p>
+              )}
+              <div className="w-full">
+                {showHint ? (
+                  <p className="rich-in border border-dashed border-[var(--rule)] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--text)]">
+                    <i className="fa-regular fa-lightbulb mr-2 text-[var(--ink)]"></i>
+                    <MathText text={block.hint} />
+                  </p>
+                ) : (
+                  <button type="button" onClick={() => setShowHint(true)} className="text-[14px] font-bold text-[var(--ink)] underline-offset-4 hover:underline">
+                    <i className="fa-regular fa-lightbulb mr-1.5"></i>
+                    Ver una pista
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+        </div>
+        {status !== 'right' && (
+          <Calculator
+            onUse={(value) => {
+              setRaw(withCommas(String(Math.round(value * 10000) / 10000)))
+              setStatus('idle')
+            }}
+          />
+        )}
+      </div>
     </Frame>
   )
 }

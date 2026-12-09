@@ -64,7 +64,7 @@ export type RichBlock =
   | { type: 'preview'; text: string }
   | { type: 'simple'; text: string; example?: string }
   | { type: 'text'; paragraphs: string[] }
-  | { type: 'cards'; title?: string; hint?: string; cards: RichCard[] }
+  | { type: 'cards'; title?: string; hint?: string; flipLabel?: string; backLabel?: string; cards: RichCard[] }
   | { type: 'formula'; title: string; formula: string; parts: { symbol: string; meaning: string }[]; note?: string }
   | { type: 'widget'; widget: RichWidgetId }
   | { type: 'check'; title?: string; questions: RichCheckQuestion[] }

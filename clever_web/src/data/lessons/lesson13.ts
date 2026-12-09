@@ -32,6 +32,8 @@ export const LESSON_13: RichLessonContent = {
         },
         {
           type: 'cards',
+          flipLabel: 'Ver más',
+          backLabel: 'en la práctica',
           hint: 'Toca cada tarjeta para ver un ejemplo.',
           cards: [
             {
@@ -190,6 +192,8 @@ export const LESSON_13: RichLessonContent = {
         },
         {
           type: 'cards',
+          flipLabel: 'Ver más',
+          backLabel: 'en la práctica',
           hint: 'Toca cada tarjeta.',
           cards: [
             {

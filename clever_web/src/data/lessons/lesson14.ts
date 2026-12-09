@@ -32,6 +32,8 @@ export const LESSON_14: RichLessonContent = {
         },
         {
           type: 'cards',
+          flipLabel: 'Ver más',
+          backLabel: 'en la práctica',
           hint: 'Toca cada estilo para ver qué te pide.',
           cards: [
             {

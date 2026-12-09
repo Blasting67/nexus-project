@@ -35,7 +35,7 @@ export const TextBlock: React.FC<{ block: BlockOf<'text'> }> = ({ block }) => (
   </div>
 )
 
-const FlipCard: React.FC<{ card: RichCard; onFlip: () => void }> = ({ card, onFlip }) => {
+const FlipCard: React.FC<{ card: RichCard; onFlip: () => void; flipLabel?: string; backLabel?: string }> = ({ card, onFlip, flipLabel = '¿Cómo me afecta?', backLabel = 'en tu bolsillo' }) => {
   const [flipped, setFlipped] = useState(false)
   return (
     <button
@@ -60,11 +60,11 @@ const FlipCard: React.FC<{ card: RichCard; onFlip: () => void }> = ({ card, onFl
           <span className="mt-1.5 block text-[15px] leading-relaxed text-[var(--text)]">{card.front}</span>
           <span className="mt-auto flex items-center gap-1.5 pt-3 text-[12.5px] font-bold text-[var(--ink)]">
             <i className="fa-solid fa-rotate text-[11px]"></i>
-            ¿Cómo me afecta?
+            {flipLabel}
           </span>
         </span>
         <span className="rich-face rich-back flex min-h-[200px] flex-col border border-[var(--text)] bg-[var(--text)] p-5 text-[var(--bg)] [grid-area:1/1]">
-          <span className="text-[12px] font-bold opacity-80">{card.title} &mdash; en tu bolsillo</span>
+          <span className="text-[12px] font-bold opacity-80">{card.title} &mdash; {backLabel}</span>
           <span className="ed-title mt-2 block text-[17px] font-bold leading-snug">{card.back}</span>
           <span className="mt-auto flex items-center gap-1.5 pt-3 text-[12.5px] font-bold opacity-80">
             <i className="fa-solid fa-rotate-left text-[11px]"></i>
@@ -92,7 +92,7 @@ export const CardsBlock: React.FC<{ block: BlockOf<'cards'>; onComplete?: () => 
       </p>
       <div className={`mt-4 grid gap-3 sm:grid-cols-2 ${block.cards.length > 2 ? 'xl:grid-cols-3' : ''}`}>
         {block.cards.map((card) => (
-          <FlipCard key={card.title} card={card} onFlip={() => flip(card.title)} />
+          <FlipCard key={card.title} card={card} onFlip={() => flip(card.title)} flipLabel={block.flipLabel} backLabel={block.backLabel} />
         ))}
       </div>
     </div>

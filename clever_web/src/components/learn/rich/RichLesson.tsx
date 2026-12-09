@@ -57,6 +57,10 @@ const WIDGET_TASKS: Record<string, string> = {
   'candle-lab': 'abre «Experimenta» y construye las dos velas de los retos.',
   'scale-lab': 'cambia a la escala que muestra la caída real.',
   'heikin-lab': 'abre «Experimenta» y cambia al gráfico que filtra el ruido.',
+  'ma-lab': 'abre «Experimenta» y resuelve los dos retos.',
+  'rsi-lab': 'resuelve los dos retos del RSI.',
+  'bollinger-lab': 'encuentra el Squeeze y responde el segundo reto.',
+  'fib-lab': 'abre «Experimenta» y resuelve los dos retos.',
 }
 
 const BLOCK_TASKS: Partial<Record<RichBlock['type'], string>> = {
