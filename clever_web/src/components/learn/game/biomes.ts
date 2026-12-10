@@ -29,9 +29,9 @@ export const BIOMES: Biome[] = [
   {
     name: 'Pradera del Mercado',
     tagline: 'Puestos, la Bolsa y tus primeros pasos en la economía',
-    ground: 0x7ccf53,
-    groundDark: 0x5fb43c,
-    side: 0xa86b3c,
+    ground: 0x74d14c,
+    groundDark: 0x4fa83a,
+    side: 0xc9844a,
     path: 0xf6e7c1,
     accent: 0xe4572e,
     ui: '#2f8f3a',
@@ -39,9 +39,13 @@ export const BIOMES: Biome[] = [
     landmark: (kit) => kit.exchange(),
     scatter: (kit, rand) => {
       const r = rand()
-      if (r < 0.3) return kit.stall(pick([0xe4572e, 0x2e86ab, 0xf2a541, 0xc0397a], rand))
-      if (r < 0.65) return kit.tree(0.8 + rand() * 0.5)
-      if (r < 0.85) return kit.bush(0.9 + rand() * 0.5)
+      if (r < 0.08) return kit.stall(pick([0xe4572e, 0x2e86ab, 0xf2a541, 0xc0397a], rand))
+      if (r < 0.15) return kit.hut(pick([0xe8b44a, 0xc9844a], rand))
+      if (r < 0.18) return kit.windmill()
+      if (r < 0.45) return kit.tree(0.8 + rand() * 0.5, pick([0x4fbf3f, 0x3fae4f, 0x63c94a], rand))
+      if (r < 0.58) return kit.hill(0.7 + rand() * 0.5, 0x5fbf3f)
+      if (r < 0.72) return kit.berryBush(0.9 + rand() * 0.4)
+      if (r < 0.8) return kit.mushroom(0.8 + rand() * 0.5)
       return kit.flower(pick([0xff6b9a, 0xffffff, 0xffd23f], rand))
     },
   },
@@ -67,13 +71,16 @@ export const BIOMES: Biome[] = [
     },
     scatter: (kit, rand) => {
       const r = rand()
-      if (r < 0.4) {
+      if (r < 0.2) {
         const c = kit.candle(rand() > 0.45, 0.4 + rand() * 1.2)
         c.scale.setScalar(0.6)
         return c
       }
-      if (r < 0.75) return kit.tree(0.7 + rand() * 0.5, 0x3fae5a)
-      return kit.bush(1, 0x4cb86a)
+      if (r < 0.3) return kit.hut(0xe8b44a)
+      if (r < 0.6) return kit.tree(0.7 + rand() * 0.5, 0x3fae5a)
+      if (r < 0.75) return kit.hill(0.6 + rand() * 0.4, 0x3fb86a)
+      if (r < 0.85) return kit.mushroom(0.8, 0xf2a541)
+      return kit.berryBush(1, 0x4cb86a, 0xffd23f)
     },
   },
   {
@@ -99,7 +106,8 @@ export const BIOMES: Biome[] = [
     scatter: (kit, rand) => {
       const r = rand()
       if (r < 0.5) return kit.pine(0.7 + rand() * 0.5)
-      if (r < 0.8) return kit.rock(0.7 + rand() * 0.8)
+      if (r < 0.7) return kit.rock(0.7 + rand() * 0.8)
+      if (r < 0.85) return kit.hill(0.6 + rand() * 0.4, 0x8cbd57)
       return kit.mountain(1 + rand() * 0.8)
     },
   },
@@ -169,7 +177,8 @@ export const BIOMES: Biome[] = [
     scatter: (kit, rand) => {
       const r = rand()
       if (r < 0.5) return kit.crystal(pick([0x9b87f5, 0x38bdf8, 0xffd23f], rand))
-      if (r < 0.8) return kit.pine(0.7, 0x5b4fa8)
+      if (r < 0.75) return kit.pine(0.7, 0x5b4fa8)
+      if (r < 0.88) return kit.mushroom(0.9, 0x9b87f5)
       return kit.rock(0.6, 0xa89cd6)
     },
   },

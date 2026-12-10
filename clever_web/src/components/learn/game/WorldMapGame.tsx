@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { MapEngine, type CourseData, type Direction, type FocusTarget, type MapMode, type MapNodeInfo, type NodeStatus } from './mapEngine'
+import { MapEngine, type CourseData, type Direction, type FocusTarget, type MapMode, type MapNodeInfo, type MapSkin, type NodeStatus } from './mapEngine'
 import { biomeFor } from './biomes'
+import { futureWorldFor } from './futureKit'
+import { darkWorldFor } from './darkKit'
+
+export type { MapSkin }
 
 /**
  * Mapa de lecciones jugable, estilo Super Mario 3D World.
@@ -29,6 +33,8 @@ interface WorldMapGameProps {
    * Devuelve null para el comportamiento normal (salir por la meta al mapa general).
    */
   topicGoal?: (topicIndex: number) => TopicGoal | null
+  /** Aspecto del mapa: 'bosque' (predeterminado), 'futuro' o 'sombras' */
+  skin?: MapSkin
 }
 
 export interface TopicGoal {
@@ -49,61 +55,7 @@ interface SavedSpot {
   done: number
   /** Kor estaba en la meta del mundo (p. ej. fue al examen) */
   goal?: boolean
-  statuses?: string
 }
-
-interface UnlockFx {
-  id: string
-  kind: 'star' | 'unlock'
-  label: string
-}
-
-const buildCourse = (lessons: GameLesson[], stages: { title: string }[], statuses: NodeStatus[], isCourseDone: boolean): CourseData => {
-  const topics = stages.map((stage, t) => {
-    const st = lessons.map((lesson, i) => ({ lesson, i })).filter((item) => item.lesson.stageIndex === t).map((item) => statuses[item.i])
-    const done = st.filter((x) => x === 'completed').length
-    const status: NodeStatus = st.length && done === st.length ? 'completed' : st.includes('current') ? 'current' : st.some((x) => x !== 'locked') ? 'available' : 'locked'
-    return { title: stage.title, status, done, total: st.length }
-  })
-  return {
-    topics,
-    lessons: lessons.map((lesson, i) => ({ title: lesson.title, code: lesson.code || String(i + 1), topicIndex: lesson.stageIndex, status: statuses[i] })),
-    isCourseDone,
-  }
-}
-
-const parseStatuses = (raw: string | undefined, length: number): NodeStatus[] | null => {
-  if (!raw) return null
-  const list = raw.split(',') as NodeStatus[]
-  const valid = ['completed', 'current', 'available', 'locked']
-  return list.length === length && list.every((item) => valid.includes(item)) ? list : null
-}
-
-const UNLOCK_STYLES = `
-.map-fx{position:absolute;left:0;top:0;pointer-events:none;z-index:15;will-change:transform}
-.map-fx-ring{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:9999px;border:4px solid #ffd23f;opacity:0;animation:map-fx-ring 1s cubic-bezier(.2,.8,.2,1) .3s both}
-.map-fx-ring.is-late{animation-delay:.7s}
-.map-fx-lock{position:relative;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:9999px;border:3px solid #fff;background:#475569;color:#fff;font-size:19px;box-shadow:0 10px 22px -8px rgba(0,0,0,.6);animation:map-fx-lock 1.5s cubic-bezier(.3,.7,.3,1) both}
-.map-fx-lock .fa-lock-open{position:absolute;opacity:0;animation:map-fx-open .2s ease-out .68s both}
-.map-fx-lock .fa-lock{animation:map-fx-shake .6s ease-in-out both,map-fx-hide .01s linear .68s both}
-.map-fx-star{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:9999px;border:3px solid #fff;background:#ffd23f;color:#1f2937;font-size:19px;box-shadow:0 10px 22px -8px rgba(0,0,0,.6);animation:map-fx-pop 1.3s cubic-bezier(.3,1.4,.4,1) both}
-.map-fx-spark{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:2px;box-shadow:0 0 0 2px #fff;background:#ffd23f;opacity:0;animation:map-fx-spark .9s ease-out .68s both}
-.map-fx-tag{position:absolute;left:50%;top:-14px;transform:translate(-50%,-100%);white-space:nowrap;border:2px solid #111827;background:#fff;color:#111827;font-size:12.5px;font-weight:800;padding:3px 9px;opacity:0;animation:map-fx-tag 1.9s ease-out .5s both}
-@keyframes map-fx-shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-16deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
-@keyframes map-fx-hide{to{opacity:0}}
-@keyframes map-fx-open{from{opacity:0;transform:translateY(4px) scale(.7)}to{opacity:1;transform:none}}
-@keyframes map-fx-lock{0%{transform:scale(.6);opacity:0;background:#475569}10%{transform:scale(1.08);opacity:1}40%{transform:scale(1);opacity:1;background:#475569}48%{transform:scale(1.25);opacity:1;background:#16a34a}70%{transform:scale(1);opacity:1;background:#16a34a}100%{transform:translateY(-34px) scale(.6);opacity:0;background:#16a34a}}
-@keyframes map-fx-pop{0%{transform:scale(0) rotate(-30deg);opacity:0}30%{transform:scale(1.25) rotate(8deg);opacity:1}55%{transform:scale(1) rotate(0);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:translateY(-30px) scale(.8);opacity:0}}
-@keyframes map-fx-ring{0%{transform:scale(.4);opacity:0}8%{opacity:.95}100%{transform:scale(2.6);opacity:0}}
-@keyframes map-fx-spark{0%{transform:translate(0,0) rotate(0) scale(1);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.3);opacity:0}}
-@keyframes map-fx-tag{0%{opacity:0;transform:translate(-50%,-80%)}15%{opacity:1;transform:translate(-50%,-100%)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-130%)}}
-@media (prefers-reduced-motion:reduce){.map-fx *{animation-duration:.01s!important;animation-delay:0s!important}}
-`
-
-const SPARKS = Array.from({ length: 10 }, (_, k) => {
-  const angle = (k / 10) * Math.PI * 2
-  return { dx: `${Math.round(Math.cos(angle) * 58)}px`, dy: `${Math.round(Math.sin(angle) * 58)}px`, color: k % 2 ? '#ffd23f' : '#38bdf8' }
-})
 
 const STORAGE_KEY = 'clever:mapa-mundos:v1'
 
@@ -180,11 +132,46 @@ const STATUS_TEXT: Record<NodeStatus, string> = {
   locked: 'Bloqueada',
 }
 
+/** Interfaz de piedra y brasa para el reino de las sombras: carbón cálido, texto pergamino y acentos de fuego */
+const DARK_UI = `
+[data-skin="sombras"] .map-glass{background:rgba(24,22,28,.88)!important;border-color:rgba(214,170,110,.22)!important;color:#efe4cf!important;box-shadow:0 18px 40px -18px rgba(0,0,0,.85)!important}
+[data-skin="sombras"] .map-glass [class~="text-[#111827]"]{color:#f3e9d6!important}
+[data-skin="sombras"] .map-glass [class~="text-[#64748b]"],[data-skin="sombras"] .map-glass [class~="text-[#475569]"],[data-skin="sombras"] .map-glass [class~="text-[#334155]"]{color:#c9b998!important}
+[data-skin="sombras"] .map-glass [class~="bg-[#111827]"]{background:#e8a54a!important;color:#1a1208!important;box-shadow:0 0 18px -4px #ff8a2a!important}
+[data-skin="sombras"] .map-glass [class~="bg-[#e2e8f0]"]{background:rgba(255,235,200,.12)!important}
+[data-skin="sombras"] .map-glass [class~="border-[#e2e8f0]"]{border-color:rgba(214,170,110,.3)!important;color:#efe4cf!important}
+[data-skin="sombras"] .map-glass button:disabled{opacity:.45}
+[data-skin="sombras"] .map-key{background:#26222b!important;border-color:#5a4a36!important;color:#efe4cf!important}
+[data-skin="sombras"] .map-bubble{background:#1d1a20!important;color:#efe4cf!important;border-color:#e8a54a!important}
+[data-skin="sombras"] .map-chip{background:rgba(24,22,28,.88)!important;color:#efe4cf!important;border-color:rgba(214,170,110,.35)!important}
+[data-skin="sombras"] .map-chip[data-state="current"]{border-color:#ff9a3c!important;box-shadow:0 0 16px -4px #ff8a2a!important}
+[data-skin="sombras"] .map-chip[data-state="completed"]{border-color:#e8a54a!important;color:#ffd79a!important}
+[data-skin="sombras"] .map-chip[data-state="locked"]{opacity:.75;border-style:dashed!important}
+`
+
+/** Interfaz "cristal oscuro + neón" para la skin futuro (sobrescribe los colores claros) */
+const FUTURE_UI = `
+[data-skin="futuro"] .map-glass{background:rgba(10,12,36,.82)!important;border-color:rgba(160,180,255,.18)!important;color:#e6ebff!important;box-shadow:0 0 0 1px rgba(120,140,255,.15),0 18px 40px -18px rgba(0,0,0,.8)!important}
+[data-skin="futuro"] .map-glass [class~="text-[#111827]"]{color:#f1f4ff!important}
+[data-skin="futuro"] .map-glass [class~="text-[#64748b]"],[data-skin="futuro"] .map-glass [class~="text-[#475569]"],[data-skin="futuro"] .map-glass [class~="text-[#334155]"]{color:#a9b4dc!important}
+[data-skin="futuro"] .map-glass [class~="bg-[#111827]"]{background:var(--map-accent)!important;color:#05061a!important;box-shadow:0 0 18px -2px var(--map-accent)!important}
+[data-skin="futuro"] .map-glass [class~="bg-[#e2e8f0]"]{background:rgba(255,255,255,.12)!important}
+[data-skin="futuro"] .map-glass [class~="border-[#e2e8f0]"]{border-color:rgba(160,180,255,.25)!important;color:#e6ebff!important}
+[data-skin="futuro"] .map-glass button:disabled{opacity:.45}
+[data-skin="futuro"] .map-key{background:#141a3d!important;border-color:#3a4677!important;color:#dfe6ff!important}
+[data-skin="futuro"] .map-bubble{background:#0d1030!important;color:#e6ebff!important;border-color:var(--map-accent)!important;box-shadow:0 0 22px -6px var(--map-accent)!important}
+[data-skin="futuro"] .map-chip{background:rgba(10,12,36,.85)!important;color:#e6ebff!important;border-color:rgba(160,180,255,.35)!important;backdrop-filter:blur(4px)}
+[data-skin="futuro"] .map-chip[data-state="current"]{border-color:#7dd3fc!important;box-shadow:0 0 16px -2px #38bdf8!important}
+[data-skin="futuro"] .map-chip[data-state="completed"]{border-color:#ffd23f!important;color:#ffe48a!important}
+[data-skin="futuro"] .map-chip[data-state="locked"]{opacity:.7;border-style:dashed!important}
+`
+
 const Keycap: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-b-[3px] border-[#cbd5e1] bg-white px-1.5 font-sans text-[11px] font-bold text-[#1f2937]">{children}</kbd>
+  <kbd className="map-key inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-b-[3px] border-[#cbd5e1] bg-white px-1.5 font-sans text-[11px] font-bold text-[#1f2937]">{children}</kbd>
 )
 
-export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, statusOf, onOpenLesson, isCourseDone, completedCount, fallback, topicGoal }) => {
+export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, statusOf, onOpenLesson, isCourseDone, completedCount, fallback, topicGoal, skin = 'bosque' }) => {
+  const worldFor = skin === 'futuro' ? futureWorldFor : skin === 'sombras' ? darkWorldFor : biomeFor
   const reduced = usePrefersReducedMotion()
   const wrapRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -194,6 +181,8 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
   const busyRef = useRef(false)
   const pendingEnterRef = useRef(false)
   const visibleRef = useRef(true)
+  // Las flechas solo mueven a Kor después de que la persona usó el mapa (así no secuestramos el scroll de la página)
+  const armedRef = useRef(false)
   const toastTimer = useRef(0)
   // Se lee una sola vez: el motor reescribe la posición en cuanto Kor aparece
   const [savedAtMount] = useState(readSpot)
@@ -207,20 +196,30 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
   const [hovered, setHovered] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [effects, setEffects] = useState<(UnlockFx & { key: number })[]>([])
-  const introRef = useRef(false)
 
   // ---------- Datos del curso para el motor ----------
   const statuses = lessons.map((_, i) => statusOf(i))
   const signature = statuses.join(',')
 
-  const course: CourseData = useMemo(
-    () => buildCourse(lessons, stages, signature.split(',') as NodeStatus[], isCourseDone),
-    [signature, stages, lessons, isCourseDone],
-  )
+  const course: CourseData = useMemo(() => {
+    const topics = stages.map((stage, t) => {
+      const own = lessons.map((lesson, i) => ({ lesson, i })).filter((item) => item.lesson.stageIndex === t)
+      const st = own.map((item) => statuses[item.i])
+      const done = st.filter((s) => s === 'completed').length
+      const status: NodeStatus =
+        st.length && done === st.length ? 'completed' : st.includes('current') ? 'current' : st.some((s) => s !== 'locked') ? 'available' : 'locked'
+      return { title: stage.title, status, done, total: st.length }
+    })
+    return {
+      topics,
+      lessons: lessons.map((lesson, i) => ({ title: lesson.title, code: lesson.code || String(i + 1), topicIndex: lesson.stageIndex, status: statuses[i] })),
+      isCourseDone,
+    }
+    // signature resume statuses (statusOf cambia de identidad en cada render)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, stages, lessons, isCourseDone])
 
   const courseRef = useLatest(course)
-  const signatureRef = useLatest(signature)
   const completedRef = useLatest(completedCount)
   const openLessonRef = useLatest(onOpenLesson)
   const topicGoalRef = useLatest(topicGoal)
@@ -306,7 +305,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       return
     }
     if (action.type === 'lesson') {
-      writeSpot({ topic: engine.currentTopic, lesson: action.lessonIndex, done: completedRef.current, statuses: signatureRef.current })
+      writeSpot({ topic: engine.currentTopic, lesson: action.lessonIndex, done: completedRef.current })
       engine.cheer()
       if (!reduced) await wait(450)
       openLessonRef.current(action.lessonIndex)
@@ -315,7 +314,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
     if (action.type === 'exit') {
       const goal = action.cleared ? topicGoalRef.current?.(action.topicIndex) : null
       if (goal) {
-        writeSpot({ topic: engine.currentTopic, lesson: null, done: completedRef.current, goal: true, statuses: signatureRef.current })
+        writeSpot({ topic: engine.currentTopic, lesson: null, done: completedRef.current, goal: true })
         engine.cheer()
         if (!reduced) await wait(450)
         goal.onEnter()
@@ -332,7 +331,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
         }
       }
     }
-  }, [iris, reduced, showToast, focusFor, completedRef, courseRef, openLessonRef, topicGoalRef, signatureRef])
+  }, [iris, reduced, showToast, focusFor, completedRef, courseRef, openLessonRef, topicGoalRef])
 
   const back = useCallback(async () => {
     const engine = engineRef.current
@@ -372,7 +371,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
           onFocus: (node, moving) => {
             setFocus({ node, moving })
             if (!moving) {
-              writeSpot({ topic: engine.currentTopic, lesson: node.lessonIndex, done: completedRef.current, statuses: signatureRef.current })
+              writeSpot({ topic: engine.currentTopic, lesson: node.lessonIndex, done: completedRef.current })
               if (pendingEnterRef.current) {
                 pendingEnterRef.current = false
                 window.setTimeout(() => enterRef.current(), 220)
@@ -383,6 +382,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
           onHover: (id) => setHovered(id),
         },
         reduced,
+        skin,
       )
     } catch {
       queueMicrotask(() => setFailed(true))
@@ -391,6 +391,9 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
     engineRef.current = engine
     engine.clickHandler = (id) => clickRef.current(id)
     engine.setKorLabel(bubbleRef.current)
+    engine.setCourse(courseRef.current)
+
+    // ¿Dónde aparece Kor? Donde lo dejaste; y si completaste algo, festeja y avanza solo.
     const c = courseRef.current
     const resume = resumeRef.current
     const resumeTopic = c.lessons[resume]?.topicIndex ?? 0
@@ -398,86 +401,51 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
     const progressed = !!saved && completedRef.current > saved.done
     const timers: number[] = []
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, reduced ? Math.min(ms, 250) : ms))
-    const realStatuses = c.lessons.map((item) => item.status)
-    const savedStatuses = progressed ? parseStatuses(saved?.statuses, realStatuses.length) : null
-    const target = savedStatuses ? realStatuses.findIndex((status, i) => status === 'current' && savedStatuses[i] !== 'current' && savedStatuses[i] !== 'completed') : -1
-    const pastStatuses = savedStatuses ? savedStatuses.map((status, i) => (i === target ? 'locked' : status)) : null
-    const pastCourse = pastStatuses ? buildCourse(lessons, stages, pastStatuses, c.isCourseDone) : null
-    engine.setCourse(pastCourse ?? c)
-    const delay = pastCourse ? 2000 : 0
-    let fxKey = 0
-
-    const spawn = (list: UnlockFx[]) => {
-      const live = list.filter((item) => engine.hasNode(item.id)).map((item) => ({ ...item, key: ++fxKey }))
-      if (!live.length) return
-      setEffects((current) => [...current, ...live])
-      const keys = new Set(live.map((item) => item.key))
-      timers.push(window.setTimeout(() => setEffects((current) => current.filter((item) => !keys.has(item.key))), 2600))
-    }
-
-    const playUnlock = () => {
-      if (!pastStatuses || !pastCourse) return
-      introRef.current = true
-      const finished = realStatuses.flatMap((status, i) => (status === 'completed' && pastStatuses[i] !== 'completed' ? [i] : []))
-      const opened = target >= 0 ? [target] : realStatuses.flatMap((status, i) => (status !== 'locked' && pastStatuses[i] === 'locked' ? [i] : [])).slice(0, 1)
-      const worldsDone = c.topics.flatMap((topic, t) => (topic.status === 'completed' && pastCourse.topics[t].status !== 'completed' ? [t] : []))
-      const worldsOpen = c.topics.flatMap((topic, t) => (topic.status !== 'locked' && pastCourse.topics[t].status === 'locked' ? [t] : []))
-      const mid = pastStatuses.map((status, i) => (finished.includes(i) ? 'completed' : status))
-      later(900, () => {
-        engine.setCourse(buildCourse(lessons, stages, mid, c.isCourseDone))
-        engine.refresh()
-        spawn([
-          ...finished.map((i) => ({ id: `lesson-${i}`, kind: 'star' as const, label: '¡Lección superada!' })),
-          ...worldsDone.map((t) => ({ id: `world-${t}`, kind: 'star' as const, label: '¡Mundo completado!' })),
-        ])
-      })
-      later(2000, () => {
-        spawn([
-          ...opened.map((i) => ({ id: `lesson-${i}`, kind: 'unlock' as const, label: `¡Lección ${c.lessons[i].code} desbloqueada!` })),
-          ...worldsOpen.map((t) => ({ id: `world-${t}`, kind: 'unlock' as const, label: '¡Nuevo mundo desbloqueado!' })),
-          ...worldsDone.map((t) => ({ id: `goal-${t}`, kind: 'unlock' as const, label: '¡Meta del mundo abierta!' })),
-        ])
-      })
-      later(2600, () => {
-        introRef.current = false
-        engine.setCourse(courseRef.current)
-        engine.refresh()
-      })
-    }
 
     if (saved && saved.topic !== null && c.topics[saved.topic] && c.topics[saved.topic].status !== 'locked') {
       const topicDone = c.topics[saved.topic].status === 'completed'
       if (progressed && topicDone && resumeTopic !== saved.topic && !c.isCourseDone) {
+        // Terminaste el mundo: sales al mapa general y Kor camina al siguiente
         engine.showOverworld(saved.topic)
         later(700, () => engine.cheer())
-        playUnlock()
-        if (c.topics[resumeTopic]?.status !== 'locked') later(2100 + delay, () => engine.walkToId(`world-${resumeTopic}`))
+        if (c.topics[resumeTopic]?.status !== 'locked') {
+          if (skin !== 'bosque') {
+            // El siguiente mundo se construye frente a ti y luego Kor vuela hacia él
+            later(1500, () => {
+              const ms = engine.construct(`world-${resumeTopic}`)
+              timers.push(window.setTimeout(() => engine.walkToId(`world-${resumeTopic}`), ms + 300))
+            })
+          } else later(2100, () => engine.walkToId(`world-${resumeTopic}`))
+        }
       } else {
         const focusTarget: FocusTarget = saved.lesson !== null ? { lesson: saved.lesson } : saved.goal ? { kind: 'goal' } : focusFor(saved.topic)
         engine.showWorld(saved.topic, focusTarget)
         if (progressed) {
           later(600, () => engine.cheer())
-          playUnlock()
-          if (resumeTopic === saved.topic && saved.lesson !== resume) later(2000 + delay, () => engine.walkToId(`lesson-${resume}`))
+          if (resumeTopic === saved.topic && saved.lesson !== resume) {
+            if (skin !== 'bosque') {
+              // La siguiente lección se construye: puente de luz + estructura, y Kor vuela hacia ella
+              later(1500, () => {
+                const ms = engine.construct(`lesson-${resume}`)
+                timers.push(window.setTimeout(() => engine.walkToId(`lesson-${resume}`), ms + 300))
+              })
+            } else later(2000, () => engine.walkToId(`lesson-${resume}`))
+          }
         }
       }
     } else {
       engine.showOverworld(c.isCourseDone ? c.topics.length - 1 : resumeTopic)
-      if (progressed) {
-        later(600, () => engine.cheer())
-        playUnlock()
-      }
+      if (progressed) later(600, () => engine.cheer())
     }
 
     return () => {
-      introRef.current = false
       timers.forEach((t) => window.clearTimeout(t))
       engine.dispose()
       engineRef.current = null
     }
     // Solo al montar: los cambios de progreso se aplican con refresh() abajo
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [skin])
 
   // Cambió el progreso con el mapa montado: reconstruye sin mover a Kor
   const firstCourse = useRef(true)
@@ -487,7 +455,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       return
     }
     const engine = engineRef.current
-    if (!engine || introRef.current) return
+    if (!engine) return
     engine.setCourse(course)
     engine.refresh()
   }, [course])
@@ -507,7 +475,8 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       if (hasOpenDialog()) return
       const inside = wrap.contains(document.activeElement)
       const free = document.activeElement === document.body || document.activeElement === null
-      if (!inside && !(free && visibleRef.current)) return
+      if (inside) armedRef.current = true
+      if (!inside && !(free && visibleRef.current && armedRef.current)) return
 
       const direction = KEY_DIRECTIONS[event.key]
       if (direction) {
@@ -557,8 +526,8 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
   // ---------- Textos de la tarjeta ----------
   const focusNode = focus?.node ?? null
   const topicOf = (t: number) => course.topics[t]
-  const biome = focusNode ? biomeFor(focusNode.topicIndex) : biomeFor(0)
-  const currentWorld = worldTopic !== null ? biomeFor(worldTopic) : null
+  const biome = focusNode ? worldFor(focusNode.topicIndex) : worldFor(0)
+  const currentWorld = worldTopic !== null ? worldFor(worldTopic) : null
 
   let eyebrow = ''
   let title = ''
@@ -601,11 +570,11 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
   const chipFor = (node: MapNodeInfo) => {
     const active = focusNode?.id === node.id || hovered === node.id
     const locked = node.status === 'locked'
-    const base = `pointer-events-auto absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-2.5 py-1 text-[12px] font-extrabold shadow-[0_6px_14px_-6px_rgba(0,0,0,.55)] transition-[box-shadow,background-color] duration-150 will-change-transform focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#ffd23f] ${
+    const base = `pointer-events-auto absolute left-0 top-0 before:absolute before:-inset-2 before:content-[''] flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-2.5 py-1 text-[12px] font-extrabold shadow-[0_6px_14px_-6px_rgba(0,0,0,.55)] transition-[box-shadow,background-color] duration-150 will-change-transform focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#ffd23f] ${
       active ? 'ring-4 ring-white/70' : ''
     }`
     if (node.kind === 'world') {
-      const b = biomeFor(node.topicIndex)
+      const b = worldFor(node.topicIndex)
       const topic = topicOf(node.topicIndex)
       return {
         className: `${base} ${locked ? 'border-white/70 bg-[#64748b] text-white' : 'border-white bg-white text-[#111827]'}`,
@@ -673,12 +642,17 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
   return (
     <div
       ref={wrapRef}
-      className={`relative h-full w-full select-none overflow-hidden bg-[#a9e4ff] ${isFullscreen ? '' : 'rounded-[28px] border border-[var(--rule)]'}`}
+      data-skin={skin}
+      style={{ ['--map-accent' as string]: biome.ui } as React.CSSProperties}
+      className={`relative h-full w-full select-none overflow-hidden ${skin === 'futuro' ? 'bg-[#0a0a24]' : skin === 'sombras' ? 'bg-[#1c2029]' : 'bg-[#a9e4ff]'} ${isFullscreen ? '' : 'rounded-[28px] border border-[var(--rule)]'}`}
+      onPointerDown={() => (armedRef.current = true)}
       role="application"
       aria-roledescription="Mapa de mundos"
       aria-label="Mapa del curso. Usa las flechas para mover a Kor, Enter para entrar y Escape para volver."
     >
       <div ref={stageRef} className="absolute inset-0" />
+      {skin === 'futuro' && <style>{FUTURE_UI}</style>}
+      {skin === 'sombras' && <style>{DARK_UI}</style>}
 
       {/* Etiquetas de los puntos (se posicionan desde el motor) */}
       <div className="pointer-events-none absolute inset-0">
@@ -693,7 +667,8 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
               onClick={() => clickNode(node.id)}
               onMouseEnter={() => setHovered(node.id)}
               onMouseLeave={() => setHovered(null)}
-              className={chip.className}
+              className={`map-chip ${chip.className}`}
+              data-state={node.status}
               style={{ visibility: 'hidden' }}
             >
               {chip.content}
@@ -703,32 +678,13 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       </div>
 
       {/* Globo de diálogo de Kor */}
-      <style>{UNLOCK_STYLES}</style>
-      <div className="pointer-events-none absolute inset-0" aria-live="polite">
-        {effects.map((item) => (
-          <div key={item.key} ref={(el) => engineRef.current?.setFxLabel(String(item.key), item.id, el)} className="map-fx" style={{ visibility: 'hidden' }}>
-            <span className={`map-fx-ring ${item.kind === 'star' ? '' : 'is-late'}`}></span>
-            {SPARKS.map((spark) => (
-              <span key={spark.dx + spark.dy} className="map-fx-spark" style={{ ['--dx' as string]: spark.dx, ['--dy' as string]: spark.dy, background: spark.color }}></span>
-            ))}
-            {item.kind === 'unlock' ? (
-              <span className="map-fx-lock">
-                <i className="fa-solid fa-lock"></i>
-                <i className="fa-solid fa-lock-open"></i>
-              </span>
-            ) : (
-              <span className="map-fx-star">
-                <i className="fa-solid fa-star"></i>
-              </span>
-            )}
-            <span className="map-fx-tag">{item.label}</span>
-          </div>
-        ))}
-      </div>
-
+      {/* Anuncio para lectores de pantalla: dónde quedó Kor */}
+      <p className="sr-only" aria-live="polite">
+        {focusNode && !focus?.moving ? `Kor está en ${eyebrow}: ${title}. ${actionDisabled ? action : `Pulsa Enter para ${action.toLowerCase()}.`}` : ''}
+      </p>
       <div ref={bubbleRef} className="pointer-events-none absolute left-0 top-0 z-20" aria-live="polite">
         {toast && (
-          <div className="mb-2 max-w-[260px] rounded-2xl rounded-bl-sm border-2 border-[#111827] bg-white px-3 py-2 text-[13px] font-bold leading-snug text-[#111827] shadow-[0_8px_18px_-8px_rgba(0,0,0,.5)]">
+          <div className="map-bubble mb-2 max-w-[260px] rounded-2xl rounded-bl-sm border-2 border-[#111827] bg-white px-3 py-2 text-[13px] font-bold leading-snug text-[#111827] shadow-[0_8px_18px_-8px_rgba(0,0,0,.5)]">
             {toast}
           </div>
         )}
@@ -736,7 +692,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
 
       {/* HUD superior */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-between gap-3">
-        <div className="pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-2xl bg-white/92 px-3 py-2 shadow-[0_10px_24px_-14px_rgba(0,0,0,.5)] backdrop-blur">
+        <div className="map-glass pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-2xl bg-white/92 px-3 py-2 shadow-[0_10px_24px_-14px_rgba(0,0,0,.5)] backdrop-blur">
           {mode === 'world' ? (
             <button
               type="button"
@@ -762,7 +718,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
         </div>
 
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-          <div className="hidden items-center gap-2 rounded-2xl bg-white/92 px-3 py-2 text-[12px] font-semibold text-[#334155] shadow-[0_10px_24px_-14px_rgba(0,0,0,.5)] backdrop-blur lg:flex">
+          <div className="map-glass hidden items-center gap-2 rounded-2xl bg-white/92 px-3 py-2 text-[12px] font-semibold text-[#334155] shadow-[0_10px_24px_-14px_rgba(0,0,0,.5)] backdrop-blur lg:flex">
             <span className="flex items-center gap-1">
               <Keycap>←</Keycap>
               <Keycap>→</Keycap>
@@ -783,7 +739,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
             type="button"
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-[#111827] shadow-[0_10px_24px_-14px_rgba(0,0,0,.5)] transition-transform active:scale-95"
+            className="map-glass flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-[#111827] shadow-[0_10px_24px_-14px_rgba(0,0,0,.5)] transition-transform active:scale-95"
           >
             <i className={`fa-solid ${isFullscreen ? 'fa-compress' : 'fa-expand'} text-sm`}></i>
           </button>
@@ -793,7 +749,7 @@ export const WorldMapGame: React.FC<WorldMapGameProps> = ({ lessons, stages, sta
       {/* Tarjeta del punto donde está Kor */}
       {focusNode && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex justify-center sm:justify-start">
-          <section className="pointer-events-auto w-full max-w-[440px] rounded-[22px] border-[3px] border-white bg-white/95 p-3.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] backdrop-blur sm:p-4">
+          <section className="map-glass map-card pointer-events-auto w-full max-w-[440px] rounded-[22px] border-[3px] border-white bg-white/95 p-3.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] backdrop-blur sm:p-4">
             <div className="flex items-start gap-3">
               <span
                 className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg text-white"
