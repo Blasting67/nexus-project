@@ -4,7 +4,7 @@ import { usePlatform } from '../context/PlatformContext'
 import { COURSE_ID, COURSE_LESSONS, COURSE_NAME, COURSE_TOPICS, TOTAL_LESSONS, getCourseProgress } from '../data/course'
 import { GuestSignupGate } from '../components/GuestSignupGate'
 import { TradingTrailMap, type TrailLessonStatus, type TrailScene } from '../components/learn/TradingTrailMap'
-import { WorldMapGame, type TopicGoal } from '../components/learn/game/WorldMapGame'
+import { WorldMapGame, type MapSkin, type TopicGoal } from '../components/learn/game/WorldMapGame'
 import { LessonView } from '../components/learn/LessonView'
 import { LessonDoneModal } from '../components/learn/LessonDoneModal'
 import type { QuizPassResult } from '../data/quiz/quizTypes'
@@ -40,6 +40,23 @@ const SURVEY_NEXT_STEPS = ['Repasarlo', 'Aplicarlo en un ejemplo', 'Continuar co
 
 type View = 'path' | 'lesson' | 'exam'
 type LessonStatus = TrailLessonStatus
+
+// Aspectos del mapa de mundos (el usuario elige; se recuerda en este navegador)
+const MAP_SKINS: { id: MapSkin; label: string; swatch: string }[] = [
+  { id: 'bosque', label: 'Bosque', swatch: 'linear-gradient(135deg,#7ccf53 50%,#2fb0e8 50%)' },
+  { id: 'futuro', label: 'Futuro', swatch: 'linear-gradient(135deg,#2ee6d6 50%,#160f45 50%)' },
+  { id: 'sombras', label: 'Sombras', swatch: 'linear-gradient(135deg,#2a2f3c 50%,#ff8a2a 50%)' },
+]
+const SKIN_KEY = 'clever:mapa-skin'
+const readSkin = (): MapSkin => {
+  try {
+    const saved = localStorage.getItem(SKIN_KEY)
+    if (saved === 'papel' || saved === 'ciudad') return 'sombras'
+    return saved === 'futuro' || saved === 'sombras' ? saved : 'bosque'
+  } catch {
+    return 'bosque'
+  }
+}
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -135,6 +152,16 @@ export const LearnPage: React.FC = () => {
   const [surveyClarity, setSurveyClarity] = useState<number | null>(null)
   const [surveyNextStep, setSurveyNextStep] = useState('')
 
+  const [mapSkin, setMapSkin] = useState<MapSkin>(readSkin)
+  const chooseSkin = (next: MapSkin) => {
+    setMapSkin(next)
+    try {
+      localStorage.setItem(SKIN_KEY, next)
+    } catch {
+      // sin almacenamiento: se queda solo en esta visita
+    }
+  }
+
   const requestedView = searchParams.get('view')
   const requestedLesson = Number.parseInt(searchParams.get('nivel') || '1', 10)
   const lesson = Number.isFinite(requestedLesson) ? Math.min(Math.max(requestedLesson - 1, 0), LESSONS.length - 1) : 0
@@ -164,6 +191,12 @@ export const LearnPage: React.FC = () => {
   const resumeIndex = course.resumeIndex
   const isCourseDone = course.isDone
 
+  // Si alguien abre por URL una lección que aún no le toca, vuelve al mapa
+  const lessonLocked = view === 'lesson' && !completedSet.has(lesson) && lesson !== resumeIndex && !isPreviewTopic(COURSE_LESSONS[lesson]?.topicNumber ?? -1)
+  useEffect(() => {
+    if (lessonLocked) setSearchParams({}, { replace: true })
+  }, [lessonLocked, setSearchParams])
+
   const quizProgress = user.quizProgress
   const examPassed = (topicNumber: number) => Boolean(quizProgress?.topics[String(topicNumber)]?.passed)
   const blockedByExam = (index: number) => {
@@ -176,17 +209,22 @@ export const LearnPage: React.FC = () => {
   const statusOf = (index: number): LessonStatus => {
     if (completedSet.has(index)) return 'completed'
     if (blockedByExam(index)) return 'locked'
-    if (isPreviewTopic(COURSE_LESSONS[index].topicNumber)) return index === resumeIndex ? 'current' : 'available'
+    // Orden estricto: solo se juega la lección que te toca; la siguiente se abre al terminarla
     if (index === resumeIndex) return 'current'
-    if (index === resumeIndex + 1) return 'available'
     return 'locked'
   }
 
   const openPath = (replace = false) => goTo('path', { replace })
 
-  function openLesson(index: number) {
+  function openLesson(index: number, options: { afterComplete?: boolean } = {}) {
     if (isGuest) {
       setIsGuestGateOpen(true)
+      return
+    }
+    // No se puede saltar lecciones: hay que terminar la anterior (el modo prueba de desarrollo es la excepción)
+    const unlocked = completedSet.has(index) || index === resumeIndex || options.afterComplete || isPreviewTopic(COURSE_LESSONS[index]?.topicNumber ?? -1)
+    if (!unlocked) {
+      showToast('Termina la lección anterior para abrir esta.', 'info')
       return
     }
     if (!completedSet.has(index) && blockedByExam(index)) {
@@ -242,7 +280,7 @@ export const LearnPage: React.FC = () => {
       openPath(true)
       return
     }
-    openLesson(lesson + 1)
+    openLesson(lesson + 1, { afterComplete: true })
   }
 
   function submitLessonSurvey() {
@@ -320,7 +358,7 @@ export const LearnPage: React.FC = () => {
             {isLessonDone ? 'Ya completaste esta lección. Puedes repasarla cuando quieras.' : isTopicClosing ? `Con esta lección terminas el Tema ${current.topicNumber}.` : `Siguiente: ${COURSE_LESSONS[lesson + 1]?.title}`}
           </span>
           {isLessonDone ? (
-            <button type="button" onClick={() => (lesson < totalLessons - 1 ? openLesson(lesson + 1) : openPath())} className="note-btn note-btn-ink">
+            <button type="button" onClick={() => (lesson < totalLessons - 1 ? openLesson(lesson + 1, { afterComplete: completedSet.has(lesson) }) : openPath())} className="note-btn note-btn-ink">
               {lesson < totalLessons - 1 ? 'Ir a la siguiente lección' : 'Volver al camino'}
               <i className="fa-solid fa-arrow-right text-sm"></i>
             </button>
@@ -345,7 +383,7 @@ export const LearnPage: React.FC = () => {
         openPath(true)
         return
       }
-      openLesson(lesson + 1)
+      openLesson(lesson + 1, { afterComplete: true })
     }
 
     const quiz = lessonHasQuiz(current.id) ? (
@@ -536,9 +574,27 @@ export const LearnPage: React.FC = () => {
               {completedSet.size} de {totalLessons} lecciones
             </span>
           </div>
-          <p className="mt-2 max-w-[70ch] text-base text-[var(--text-muted)]">
-            Cada tema es un mundo. Mueve a Kor con las flechas (o haz clic en un punto), entra con Enter y vuelve al mapa con Esc.
-          </p>
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <p className="max-w-[70ch] text-base text-[var(--text-muted)]">
+              Cada tema es un mundo. Mueve a Kor con las flechas (o haz clic en un punto), entra con Enter y vuelve al mapa con Esc.
+            </p>
+            <div role="group" aria-label="Aspecto del mapa" className="flex shrink-0 gap-1 rounded-full border border-[var(--rule)] bg-[var(--surface,transparent)] p-1">
+              {MAP_SKINS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={mapSkin === option.id}
+                  onClick={() => chooseSkin(option.id)}
+                  className={`flex h-11 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                    mapSkin === option.id ? 'bg-[var(--ink)] text-[var(--bg)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  <span aria-hidden="true" className="h-4 w-4 rounded-full border border-white/60" style={{ background: option.swatch }}></span>
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <div data-tour="learn-map" className="relative h-[min(78vh,760px)] min-h-[480px]">
           <WorldMapGame
@@ -549,6 +605,7 @@ export const LearnPage: React.FC = () => {
             isCourseDone={isCourseDone}
             completedCount={completedSet.size}
             topicGoal={topicGoal}
+            skin={mapSkin}
             fallback={
               <TradingTrailMap
                 lessons={LESSONS}
