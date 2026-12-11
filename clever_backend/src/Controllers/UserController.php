@@ -9,7 +9,7 @@ use PDO;
 
 class UserController
 {
-    private const PUBLIC_FIELDS = 'id, name, username, email, role, is_active, avatar, cover, bio, goal, featured_achievement, theme, accent_color, created_at, updated_at';
+    private const PUBLIC_FIELDS = 'id, name, username, email, role, is_active, avatar, cover, bio, goal, learning_style, onboarding_completed, diagnostico_completed, level, level_label, xp, xp_to_next, coins, streak, last_active_date, featured_achievement, theme, accent_color, created_at, updated_at';
     private const ALLOWED_THEMES = ['default', 'light', 'dark', 'minimal', 'terminal', 'marble', 'aurora', 'neon', 'sunset', 'ocean', 'sakura'];
     private const IMAGE_TYPES = ['avatar', 'cover'];
     private const IMAGE_MIMES = [

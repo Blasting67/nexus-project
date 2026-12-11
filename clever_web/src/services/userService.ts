@@ -10,6 +10,16 @@ export interface BackendUser {
   avatar: string | null
   bio?: string | null
   goal?: string | null
+  learning_style?: string | null
+  onboarding_completed?: number | boolean
+  diagnostico_completed?: number | boolean
+  level?: number
+  level_label?: string
+  xp?: number
+  xp_to_next?: number
+  coins?: number
+  streak?: number
+  last_active_date?: string | null
   cover?: string | null
   accent_color?: string | null
   theme?: string
@@ -23,6 +33,51 @@ export interface BackendResponse<T = unknown> {
   error?: string
   data?: T
   details?: unknown
+}
+
+export interface BackendLessonCheckpoint {
+  lesson_id: string
+  step: number
+  furthest: number
+  total_steps: number
+  checks: string[]
+  plan: boolean[]
+  self: boolean[]
+  is_completed: boolean
+  updated_at?: string
+}
+
+export interface BackendQuizEntry {
+  attempts: number
+  best: number
+  last: number
+  total: number
+  passed: boolean
+  missed: string[]
+  updatedAt: number
+}
+
+export interface BackendProgress {
+  stats: {
+    level: number
+    level_label: string
+    xp: number
+    xp_to_next: number
+    coins: number
+    streak: number
+    last_active_date: string | null
+    onboarding_completed: boolean
+    diagnostico_completed: boolean
+    learning_style: string | null
+  }
+  module_progress: Record<string, number[]>
+  lesson_surveys: Record<string, Record<string, { clarity: number | null; nextStep: string; completedAt: number }>>
+  checkpoints: Record<string, BackendLessonCheckpoint>
+  quiz_progress: {
+    lessons: Record<string, BackendQuizEntry>
+    topics: Record<string, BackendQuizEntry>
+  }
+  activity: { text: string; date: number }[]
 }
 
 export interface BackendCustomization {
@@ -141,6 +196,75 @@ export const userService = {
     return userRequest<unknown>(USER_ENDPOINTS.OWNED_ITEMS(id), {
       method: 'POST',
       body: JSON.stringify({ item_key: itemKey }),
+    })
+  },
+
+  getProgress: async (id: number | string): Promise<BackendProgress> => {
+    return userRequest<BackendProgress>(USER_ENDPOINTS.PROGRESS(id))
+  },
+
+  updateProgressStats: async (id: number | string, payload: Record<string, unknown>): Promise<BackendProgress['stats']> => {
+    return userRequest<BackendProgress['stats']>(USER_ENDPOINTS.PROGRESS_STATS(id), {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  saveModuleProgress: async (id: number | string, payload: Record<string, unknown>): Promise<{ module_progress: Record<string, number[]>; lesson_surveys: BackendProgress['lesson_surveys'] }> => {
+    return userRequest<{ module_progress: Record<string, number[]>; lesson_surveys: BackendProgress['lesson_surveys'] }>(USER_ENDPOINTS.PROGRESS_MODULES(id), {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  getLessonCheckpoint: async (id: number | string, lessonId: string): Promise<BackendLessonCheckpoint | null> => {
+    return userRequest<BackendLessonCheckpoint | null>(USER_ENDPOINTS.LESSON_CHECKPOINT(id, lessonId))
+  },
+
+  saveLessonCheckpoint: async (
+    id: number | string,
+    lessonId: string,
+    payload: {
+      step: number
+      furthest: number
+      total_steps: number
+      checks: string[]
+      plan: boolean[]
+      self: boolean[]
+      is_completed?: boolean
+    },
+    options?: { keepalive?: boolean },
+  ): Promise<BackendLessonCheckpoint | null> => {
+    return userRequest<BackendLessonCheckpoint | null>(USER_ENDPOINTS.LESSON_CHECKPOINT(id, lessonId), {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+      keepalive: options?.keepalive,
+    })
+  },
+
+  saveQuizProgress: async (
+    id: number | string,
+    payload: {
+      scope: 'lesson' | 'topic'
+      record_key: string
+      attempts: number
+      best: number
+      last: number
+      total: number
+      passed: boolean
+      missed: string[]
+    },
+  ): Promise<BackendProgress['quiz_progress']> => {
+    return userRequest<BackendProgress['quiz_progress']>(USER_ENDPOINTS.PROGRESS_QUIZZES(id), {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  logUserActivity: async (id: number | string, description: string): Promise<{ id: number; text: string; date: number }> => {
+    return userRequest<{ id: number; text: string; date: number }>(USER_ENDPOINTS.ACTIVITY(id), {
+      method: 'POST',
+      body: JSON.stringify({ description }),
     })
   },
 
