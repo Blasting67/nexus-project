@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ACHIEVEMENTS, MENTOR_KNOWLEDGE, MISSIONS_BY_CATEGORY, MODULES_BY_CATEGORY } from '../data/catalog'
 import type { DiagnosticResult, MentorMessage, UserProfile } from '../types/platform'
-import { userService } from '../services/userService'
+import { clearAuthToken, getAuthToken, setAuthToken, userService } from '../services/userService'
 import { syncProfileCustomization } from '../services/profileCustomizationService'
 
 interface ToastItem {
@@ -142,6 +142,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (activeUsername) {
         const storedUsers = JSON.parse(localStorage.getItem(STORAGE_KEY_USERS) || '{}')
         if (storedUsers[activeUsername]) {
+          if (storedUsers[activeUsername].id && !getAuthToken()) {
+            localStorage.removeItem(STORAGE_KEY_SESSION)
+            return getGuestUser()
+          }
           return storedUsers[activeUsername]
         }
       }
@@ -150,6 +154,44 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     return getGuestUser()
   })
+
+  useEffect(() => {
+    const onExpired = () => {
+      localStorage.removeItem(STORAGE_KEY_SESSION)
+      setUser(getGuestUser())
+      showToast('Tu sesión expiró. Inicia sesión de nuevo.', 'info')
+    }
+    window.addEventListener('clever:auth-expired', onExpired)
+    return () => window.removeEventListener('clever:auth-expired', onExpired)
+  }, [showToast])
+
+  useEffect(() => {
+    if (!user.id || user.isGuest || !getAuthToken()) return
+    let alive = true
+    userService
+      .getMe()
+      .then((me) => {
+        if (!alive) return
+        setUser((prev) => {
+          if (prev.id !== me.id) return prev
+          return {
+            ...prev,
+            name: me.name,
+            email: me.email,
+            avatar: me.avatar ?? prev.avatar,
+            cover: me.cover ?? prev.cover,
+            bio: me.bio ?? prev.bio,
+            goal: me.goal ?? prev.goal,
+            streak: me.streak ?? prev.streak,
+            lastActiveDate: me.last_active_date ?? prev.lastActiveDate,
+          }
+        })
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [user.id, user.isGuest])
 
   useEffect(() => {
     if (!user.isGuest) {
@@ -200,6 +242,13 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         })
         window.dispatchEvent(new CustomEvent('clever:checkpoint-sync'))
+        ;(progress.tutorials || []).forEach((pageKey) => {
+          try {
+            localStorage.setItem(`clever_tutorial_${pageKey}`, 'done')
+          } catch {
+            return
+          }
+        })
 
         setUser((prev) => {
           if (prev.id !== user.id) return prev
@@ -223,9 +272,12 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             xpToNext: progress.stats.xp_to_next,
             coins: progress.stats.coins,
             streak: progress.stats.streak,
+            lastActiveDate: progress.stats.last_active_date ?? prev.lastActiveDate,
             onboardingCompleted: progress.stats.onboarding_completed || prev.onboardingCompleted,
             diagnosticoCompleted: progress.stats.diagnostico_completed || prev.diagnosticoCompleted,
             learningStyle: progress.stats.learning_style ?? prev.learningStyle,
+            interests: progress.interests?.length ? progress.interests : prev.interests,
+            diagnostico: progress.diagnostic ?? prev.diagnostico,
             moduleProgress: mergedModules,
             lessonSurveys: mergedSurveys,
             quizProgress: {
@@ -274,10 +326,17 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!current.id || current.isGuest) return
     const payload: Record<string, unknown> = {}
     if (typeof updates.name === 'string' && updates.name.trim()) payload.name = updates.name
+    if (typeof updates.email === 'string' && updates.email.trim()) payload.email = updates.email
     if (typeof updates.bio === 'string') payload.bio = updates.bio
     if (typeof updates.goal === 'string') payload.goal = updates.goal
     if (typeof updates.theme === 'string') payload.theme = updates.theme
     if (typeof updates.accentColor === 'string') payload.accentColor = updates.accentColor
+    if (updates.avatar === null || (typeof updates.avatar === 'string' && (updates.avatar.startsWith('preset:') || updates.avatar.startsWith('/uploads/')))) {
+      payload.avatar = updates.avatar
+    }
+    if (updates.cover === null || (typeof updates.cover === 'string' && updates.cover.startsWith('/uploads/'))) {
+      payload.cover = updates.cover
+    }
     if (Object.keys(payload).length === 0) return
     userService.updateUser(current.id, payload).catch(() => undefined)
   }, [])
@@ -293,7 +352,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         name: backendUser.name,
         username: backendUser.username,
         email: backendUser.email,
-        avatar: backendUser.avatar || existing.avatar,
+        avatar: backendUser.avatar ?? existing.avatar,
+        cover: backendUser.cover ?? existing.cover,
         bio: backendUser.bio ?? existing.bio,
         goal: backendUser.goal || existing.goal,
         learningStyle: backendUser.learning_style ?? existing.learningStyle,
@@ -305,10 +365,12 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         xpToNext: backendUser.xp_to_next ?? existing.xpToNext,
         coins: backendUser.coins ?? existing.coins,
         streak: backendUser.streak ?? existing.streak,
+        lastActiveDate: backendUser.last_active_date || existing.lastActiveDate,
         accentColor: backendUser.accent_color || existing.accentColor,
         theme: (backendUser.theme && backendUser.theme !== 'default' ? backendUser.theme : existing.theme) || 'light',
         isGuest: false,
       }
+      if (backendUser.token) setAuthToken(backendUser.token)
       storedUsers[backendUser.username] = mergedUser
       localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(storedUsers))
       localStorage.setItem(STORAGE_KEY_SESSION, backendUser.username)
@@ -343,6 +405,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         streak: backendUser.streak ?? 1,
         theme: backendUser.theme && backendUser.theme !== 'default' ? backendUser.theme : 'light',
       }
+      if (backendUser.token) setAuthToken(backendUser.token)
       storedUsers[backendUser.username] = newUser
       localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(storedUsers))
       localStorage.setItem(STORAGE_KEY_SESSION, backendUser.username)
@@ -357,6 +420,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [showToast])
 
   const logout = useCallback(() => {
+    if (getAuthToken()) {
+      userService.logoutSession().catch(() => undefined)
+    }
+    clearAuthToken()
     localStorage.removeItem(STORAGE_KEY_SESSION)
     setUser(getGuestUser())
     showToast('Sesión cerrada.', 'info')
@@ -457,6 +524,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       diagnostico: result,
       diagnosticoCompleted: true,
     }))
+    const current = userRef.current
+    if (current.id && !current.isGuest) {
+      userService.saveDiagnostic(current.id, result).catch(() => undefined)
+    }
     addXP(60)
     addCoins(30)
     unlockAchievement('diagnostico_ace')
@@ -470,6 +541,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     pushUserFields(updates)
 
     if (previous.id && !previous.isGuest) {
+      if (updates.interests && updates.interests.length > 0) {
+        userService.saveInterests(previous.id, updates.interests).catch(() => undefined)
+      }
       if (updates.onboardingCompleted !== undefined || updates.diagnosticoCompleted !== undefined || updates.learningStyle !== undefined) {
         scheduleStatsPush()
       }

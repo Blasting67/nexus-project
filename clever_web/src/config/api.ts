@@ -5,7 +5,11 @@ export const USER_ENDPOINTS = {
   HEALTH: `${BACKEND_URL}/api/health`,
   USERS: `${BACKEND_URL}/api/users`,
   LOGIN: `${BACKEND_URL}/api/users/login`,
+  AUTH_ME: `${BACKEND_URL}/api/auth/me`,
+  AUTH_LOGOUT: `${BACKEND_URL}/api/auth/logout`,
   USER_DETAIL: (id: number | string) => `${BACKEND_URL}/api/users/${id}`,
+  USER_PASSWORD: (id: number | string) => `${BACKEND_URL}/api/users/${id}/password`,
+  USER_IMAGE: (id: number | string) => `${BACKEND_URL}/api/users/${id}/image`,
   CUSTOMIZATION: (id: number | string) => `${BACKEND_URL}/api/users/${id}/customization`,
   CUSTOMIZATION_RESET: (id: number | string) => `${BACKEND_URL}/api/users/${id}/customization/reset`,
   OWNED_ITEMS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/owned-items`,
@@ -16,6 +20,9 @@ export const USER_ENDPOINTS = {
   PROGRESS_QUIZZES: (id: number | string) => `${BACKEND_URL}/api/users/${id}/progress/quizzes`,
   LESSON_CHECKPOINT: (id: number | string, lessonId: string) => `${BACKEND_URL}/api/users/${id}/lessons/${encodeURIComponent(lessonId)}/checkpoint`,
   ACTIVITY: (id: number | string) => `${BACKEND_URL}/api/users/${id}/activity`,
+  INTERESTS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/interests`,
+  DIAGNOSTICS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/diagnostics`,
+  TUTORIALS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/tutorials`,
 }
 
 export const ENDPOINTS = {

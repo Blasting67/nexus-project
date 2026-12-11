@@ -2,6 +2,7 @@ import React, { useRef } from 'react'
 import type { UserProfile } from '../../types/platform'
 import type { LearnWorld, ProfileCustomization } from '../../types/profileCustomization'
 import { DEFAULT_BANNER_A, DEFAULT_BANNER_B } from '../../data/profileCustomizationOptions'
+import { resolveMediaUrl } from '../../data/avatarPresets'
 import { Microtext, Rosette, SmallRosette, WaveField } from '../note/NoteKit'
 import { AvatarFrame, ProfileBanner } from './ProfileVisuals'
 import { ModernBanner } from './ProfileBanners'
@@ -113,7 +114,7 @@ export const ProfileCover: React.FC<{ custom: ProfileCustomization; cover?: stri
       colorA={custom.bannerColorA || DEFAULT_BANNER_A}
       colorB={custom.bannerColorB || DEFAULT_BANNER_B}
       speed={custom.bannerSpeed}
-      cover={cover || undefined}
+      cover={resolveMediaUrl(cover) || undefined}
       className={className}
     />
   )

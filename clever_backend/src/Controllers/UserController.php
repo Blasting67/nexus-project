@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CleverBackend\Controllers;
 
 use CleverBackend\Config\Database;
+use CleverBackend\Utils\Auth;
 use CleverBackend\Utils\Response;
 use PDO;
 
@@ -74,8 +75,13 @@ class UserController
         $userId = (int)$pdo->lastInsertId();
 
         $pdo->prepare('INSERT IGNORE INTO user_customizations (user_id) VALUES (?)')->execute([$userId]);
+        Auth::touchDailyStreak($pdo, $userId);
+        $token = Auth::issueToken($pdo, $userId, $role);
 
-        Response::success($this->findUser($pdo, $userId), 'Usuario creado exitosamente', 201);
+        $created = $this->findUser($pdo, $userId) ?: [];
+        $created['token'] = $token;
+
+        Response::success($created, 'Usuario creado exitosamente', 201);
     }
 
     public function login(): void
@@ -104,9 +110,43 @@ class UserController
             return;
         }
 
-        unset($user['password_hash']);
+        $userId = (int)$user['id'];
+        Auth::touchDailyStreak($pdo, $userId);
+        $freshUser = $this->findUser($pdo, $userId) ?: $user;
+        unset($freshUser['password_hash']);
+        $freshUser['token'] = Auth::issueToken($pdo, $userId, (string)$user['role']);
 
-        Response::success($user, 'Inicio de sesion exitoso');
+        Response::success($freshUser, 'Inicio de sesion exitoso');
+    }
+
+    public function me(): void
+    {
+        $pdo = Database::getConnection();
+        $auth = Auth::requireUser($pdo);
+        if (!$auth) {
+            return;
+        }
+
+        Auth::touchDailyStreak($pdo, $auth['id']);
+        $user = $this->findUser($pdo, $auth['id']);
+        if (!$user) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        Response::success($user);
+    }
+
+    public function logout(): void
+    {
+        $pdo = Database::getConnection();
+        $auth = Auth::requireUser($pdo);
+        if (!$auth) {
+            return;
+        }
+
+        Auth::revokeCurrentToken($pdo);
+        Response::success(null, 'Sesion cerrada');
     }
 
     public function getById(array $params): void
@@ -118,6 +158,10 @@ class UserController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $id)) {
+            return;
+        }
+
         $user = $this->findUser($pdo, $id);
 
         if (!$user) {
@@ -131,6 +175,10 @@ class UserController
     public function list(): void
     {
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, null, true)) {
+            return;
+        }
+
         $stmt = $pdo->query("SELECT id, name, username, email, role, is_active, avatar, cover, bio, featured_achievement, created_at FROM users ORDER BY id DESC LIMIT 50");
         $users = $stmt->fetchAll();
 
@@ -153,12 +201,11 @@ class UserController
         }
 
         $input = json_decode(file_get_contents('php://input'), true);
-        if (!is_array($input)) {
-            Response::error('El cuerpo de la peticion no es un JSON valido.', 422);
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $id)) {
             return;
         }
 
-        $pdo = Database::getConnection();
         $current = $this->findUser($pdo, $id);
         if (!$current) {
             Response::error('Usuario no encontrado', 404);
@@ -176,6 +223,22 @@ class UserController
             }
             $sets[] = 'name = ?';
             $values[] = $name;
+        }
+
+        if (array_key_exists('email', $input)) {
+            $email = trim((string)$input['email']);
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 191) {
+                Response::error('El correo electronico no tiene un formato valido.', 422);
+                return;
+            }
+            $stmtEmail = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1');
+            $stmtEmail->execute([$email, $id]);
+            if ($stmtEmail->fetch()) {
+                Response::error('El correo electronico ya se encuentra registrado.', 409);
+                return;
+            }
+            $sets[] = 'email = ?';
+            $values[] = $email;
         }
 
         if (array_key_exists('bio', $input)) {
@@ -264,6 +327,98 @@ class UserController
         Response::success($this->findUser($pdo, $id), 'Perfil actualizado');
     }
 
+    public function updatePassword(array $params): void
+    {
+        $id = (int)($params['id'] ?? 0);
+        if ($id <= 0) {
+            Response::error('Identificador de usuario invalido', 422);
+            return;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            Response::error('El cuerpo de la peticion no es un JSON valido.', 422);
+            return;
+        }
+
+        $currentPassword = (string)($input['currentPassword'] ?? $input['current_password'] ?? '');
+        $newPassword = (string)($input['newPassword'] ?? $input['new_password'] ?? '');
+
+        if ($currentPassword === '' || strlen($newPassword) < 6) {
+            Response::error('La nueva contrasena debe tener al menos 6 caracteres.', 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        $auth = Auth::requireUser($pdo, $id);
+        if (!$auth) {
+            return;
+        }
+
+        $stmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        if (!password_verify($currentPassword, (string)$row['password_hash'])) {
+            Response::error('La contrasena actual es incorrecta.', 401);
+            return;
+        }
+
+        $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
+        $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$newHash, $id]);
+        Auth::revokeAllUserTokens($pdo, $id, $auth['token_hash']);
+
+        Response::success(null, 'Contrasena actualizada');
+    }
+
+    public function deactivate(array $params): void
+    {
+        $id = (int)($params['id'] ?? 0);
+        if ($id <= 0) {
+            Response::error('Identificador de usuario invalido', 422);
+            return;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            Response::error('El cuerpo de la peticion no es un JSON valido.', 422);
+            return;
+        }
+
+        $password = (string)($input['password'] ?? '');
+        if ($password === '') {
+            Response::error('Debes ingresar tu contrasena para confirmar.', 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $id)) {
+            return;
+        }
+
+        $stmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        if (!password_verify($password, (string)$row['password_hash'])) {
+            Response::error('Contrasena incorrecta.', 401);
+            return;
+        }
+
+        $pdo->prepare('UPDATE users SET is_active = 0 WHERE id = ?')->execute([$id]);
+        Auth::revokeAllUserTokens($pdo, $id);
+
+        Response::success(null, 'Cuenta desactivada');
+    }
+
     /**
      * POST /api/users/{id}/image  (multipart/form-data)
      * Campos: type = avatar | cover, file = imagen (jpg, png o webp, max 2 MB)
@@ -274,6 +429,11 @@ class UserController
         $id = (int)($params['id'] ?? 0);
         if ($id <= 0) {
             Response::error('Identificador de usuario invalido', 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $id)) {
             return;
         }
 
@@ -300,7 +460,6 @@ class UserController
             return;
         }
 
-        $pdo = Database::getConnection();
         $current = $this->findUser($pdo, $id);
         if (!$current) {
             Response::error('Usuario no encontrado', 404);
