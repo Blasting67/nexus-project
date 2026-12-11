@@ -181,7 +181,7 @@ export const ProfilePage: React.FC = () => {
                 </div>
               }
             />
-            <div className="note-num mt-3 text-center text-[10px] tracking-[0.2em] text-[var(--text-muted)]">CLEVER · CREDENCIAL {credentialFolio(user.username || user.name)}</div>
+            <div className="note-num mt-3 text-center text-[10px] tracking-[0.2em] text-[var(--text-muted)]">CLEVERKOR · CREDENCIAL {credentialFolio(user.username || user.name)}</div>
           </div>
         </div>
       )}

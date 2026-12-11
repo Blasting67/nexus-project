@@ -85,7 +85,7 @@ const HeroBill: React.FC<{ onWave: () => void; wave: number }> = ({ onWave, wave
     <div className="grid gap-10 px-6 pb-14 pt-12 sm:px-10 lg:grid-cols-[1fr_auto_minmax(300px,380px)] lg:gap-12 lg:px-14 lg:pb-16 lg:pt-14">
       <div data-tour="home-guest-hero" className="flex flex-col">
         <div className="flex items-center gap-3 text-[var(--ink)]">
-          <span className="note-wide text-sm font-extrabold">CLEVER</span>
+          <span className="note-wide text-sm font-extrabold">CLEVERKOR</span>
           <span className="h-px w-10 bg-[var(--rule)]"></span>
           <span className="note-num text-sm font-medium text-[var(--text-muted)]">Serie TF · 000001</span>
         </div>

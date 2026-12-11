@@ -35,7 +35,7 @@ export const MentorPage: React.FC = () => {
 
       <div className="platform-card h-[520px] flex flex-col overflow-hidden">
         <div className="px-5 py-3 bg-[var(--bg-alt)] border-b border-[var(--border)] flex items-center justify-between text-xs font-mono text-[var(--text-muted)]">
-          <span>CLEVER MENTOR</span>
+          <span>CLEVERKOR MENTOR</span>
           <span>Nivel {user.level} ({user.levelLabel})</span>
         </div>
 

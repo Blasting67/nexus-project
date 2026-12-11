@@ -43,7 +43,7 @@ const STORAGE_KEY_SESSION = 'edu_session'
 const getGuestUser = (): UserProfile => ({
   name: 'Invitado',
   username: 'guest',
-  email: 'invitado@clever.local',
+  email: 'invitado@cleverkor.local',
   isGuest: true,
   createdAt: Date.now(),
   onboardingCompleted: true,

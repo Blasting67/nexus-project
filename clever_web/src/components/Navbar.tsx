@@ -42,7 +42,7 @@ const PROFILE_ITEMS: MoreItem[] = [
 const ISLAND_MAX = 1240
 const ISLAND_SCROLLED_MIN = 1000
 
-const NAV_MICROTEXT = 'CLEVER · TRADING · BLOCKCHAIN · FINANZAS DIGITALES · SERIE KOR · '.repeat(10)
+const NAV_MICROTEXT = 'CLEVERKOR · TRADING · BLOCKCHAIN · FINANZAS DIGITALES · SERIE KOR · '.repeat(10)
 
 const NAV_STYLES = `
 .nav-shell{--coin:#d99a1e}
@@ -120,7 +120,7 @@ const Avatar: React.FC<{ src: string; initials: string; progress: number; size?:
 )
 
 const LogoMark: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
-  <Link to="/" className="nav-logo flex shrink-0 items-center gap-2.5" aria-label="Clever, ir a Inicio">
+  <Link to="/" className="nav-logo flex shrink-0 items-center gap-2.5" aria-label="CleverKor, ir a Inicio">
     <span className="relative flex h-9 w-9 shrink-0 items-center justify-center">
       <svg viewBox="0 0 40 40" className="nav-logo-ring absolute inset-0 h-full w-full" aria-hidden="true">
         <circle cx="20" cy="20" r="18.5" fill="none" stroke="var(--ink)" strokeWidth="1" strokeDasharray="2 2.6" opacity="0.6" />
@@ -130,7 +130,7 @@ const LogoMark: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
       </span>
     </span>
     <span className={`flex-col leading-none ${compact ? 'nav-rail-label flex' : 'hidden min-[430px]:flex'}`}>
-      <span className="note-display text-[17px] font-black text-[var(--text)]">CLEVER</span>
+      <span className="note-display text-[17px] font-black text-[var(--text)]">CLEVERKOR</span>
       <span className="note-wide mt-0.5 text-[8px] font-bold text-[var(--ink)] opacity-80">PLATAFORMA</span>
     </span>
   </Link>

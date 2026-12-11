@@ -515,7 +515,7 @@ export const LearnPage: React.FC = () => {
         <div className="grid items-center gap-10 px-6 pb-10 pt-12 sm:px-10 lg:grid-cols-[1fr_auto] lg:px-14 lg:pb-12 lg:pt-14">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="note-wide text-sm font-extrabold text-[var(--ink)]">CLEVER</span>
+              <span className="note-wide text-sm font-extrabold text-[var(--ink)]">CLEVERKOR</span>
               <span className="h-px w-10 bg-[var(--rule)]"></span>
               <span className="note-num text-sm text-[var(--text-muted)]">
                 {STAGES.length} temas &middot; {totalLessons} lecciones

@@ -80,7 +80,7 @@ const MainAppContent: React.FC = () => {
         <footer className="border-t border-[var(--border)] bg-[var(--bg-alt)] px-6 py-4 text-xs text-[var(--text-muted)]">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-[var(--text)]">CLEVER</span>
+              <span className="font-bold text-[var(--text)]">CLEVERKOR</span>
               <span>&bull;</span>
               <span>Plataforma de aprendizaje en trading, blockchain y finanzas digitales</span>
             </div>

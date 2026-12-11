@@ -35,7 +35,7 @@ export const CredentialCard: React.FC<CredentialCardProps> = ({ user, custom, di
           <path d={ROSETTE_B} fill="none" stroke="currentColor" strokeWidth="0.7" strokeOpacity="0.4" />
         </svg>
         <div className="absolute left-1/2 top-2 h-1.5 w-12 -translate-x-1/2 rounded-full border border-white/30 bg-black/30"></div>
-        <div className={`note-wide absolute left-4 top-3 text-[10px] font-extrabold opacity-90 ${labelTone}`}>CLEVER</div>
+        <div className={`note-wide absolute left-4 top-3 text-[10px] font-extrabold opacity-90 ${labelTone}`}>CLEVERKOR</div>
         <div className={`note-wide absolute right-4 top-3 text-[10px] font-semibold opacity-80 ${labelTone}`}>CREDENCIAL</div>
         <div className={`note-num absolute bottom-2 left-4 text-[11px] opacity-75 ${labelTone}`}>Folio {folio}</div>
       </div>

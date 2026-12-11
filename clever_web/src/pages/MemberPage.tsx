@@ -14,7 +14,7 @@ export const MemberPage: React.FC = () => {
     window.scrollTo(0, 0)
     if (!member) return
     const previous = document.title
-    document.title = `${member.name} · Clever`
+    document.title = `${member.name} · CleverKor`
     return () => {
       document.title = previous
     }

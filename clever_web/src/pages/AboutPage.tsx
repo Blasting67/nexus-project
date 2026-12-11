@@ -55,7 +55,7 @@ export const AboutPage: React.FC = () => {
   if (!webglAvailable) {
     return (
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-        <section aria-label="Equipo de Clever">
+        <section aria-label="Equipo de CleverKor">
           <div className="ab-lead">
             <MemberCard member={LEAD} />
           </div>

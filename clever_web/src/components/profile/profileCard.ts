@@ -30,7 +30,7 @@ export const exportCredentialImage = async (node: HTMLElement, username: string)
 
   const link = document.createElement('a')
   link.href = dataUrl
-  link.download = `clever-credencial-${username || 'perfil'}.png`
+  link.download = `cleverkor-credencial-${username || 'perfil'}.png`
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

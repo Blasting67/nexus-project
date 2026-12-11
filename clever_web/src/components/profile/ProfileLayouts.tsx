@@ -90,7 +90,7 @@ const GuillocheCover: React.FC<{ ink?: string; className?: string }> = ({ ink, c
     <Microtext className="absolute left-0 right-0 top-3" />
     <Microtext className="absolute left-0 right-0 top-6 opacity-40" />
     <div className="note-display absolute bottom-2 right-6 select-none text-[88px] font-black leading-none text-transparent opacity-50 [-webkit-text-stroke:1px_var(--ink)] sm:text-[120px]">
-      CLEVER
+      CLEVERKOR
     </div>
   </div>
 )
@@ -565,7 +565,7 @@ export const CardHero: React.FC<HeroProps> = (props) => {
               </div>
               <div className="mt-1.5 flex items-center justify-between text-[10px] opacity-70">
                 <span className="note-num">#{folio}</span>
-                <span>CLEVER · SERIE KOR</span>
+                <span>CLEVERKOR · SERIE KOR</span>
               </div>
               <div className="pl-card-holo pointer-events-none absolute inset-0"></div>
               <div className="pl-card-glare pointer-events-none absolute inset-0"></div>

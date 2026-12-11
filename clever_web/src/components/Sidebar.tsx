@@ -26,7 +26,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <div>
             <div className="font-bold text-sm text-[var(--text)] tracking-tight flex items-center gap-1.5">
-              <span>CLEVER</span>
+              <span>CLEVERKOR</span>
               <span className="text-[10px] font-mono text-[var(--text-muted)] font-normal">/ exchange</span>
             </div>
             <div className="text-xs text-[var(--text-muted)] font-normal">Bolsa de Videojuegos</div>

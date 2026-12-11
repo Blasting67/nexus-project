@@ -22,10 +22,10 @@ export const TermsPage: React.FC = () => {
       <style>{TERMS_STYLES}</style>
       <header className="note-paper relative isolate overflow-hidden rounded-[28px] p-7 sm:p-10">
         <SmallRosette className="pointer-events-none absolute -right-14 -top-14 -z-10 h-56 w-56 opacity-50" />
-        <div className="note-wide text-xs font-extrabold text-[var(--ink)]">CLEVER · LEGAL</div>
+        <div className="note-wide text-xs font-extrabold text-[var(--ink)]">CLEVERKOR · LEGAL</div>
         <h1 className="note-display mt-3 text-4xl font-black leading-tight text-[var(--text)] sm:text-5xl">Términos y condiciones</h1>
         <p className="mt-3 max-w-[56ch] text-lg leading-relaxed text-[var(--text-muted)]">
-          Las reglas que aplican cuando usas Clever, con o sin cuenta. Son los mismos términos que aceptas al registrarte.
+          Las reglas que aplican cuando usas CleverKor, con o sin cuenta. Son los mismos términos que aceptas al registrarte.
         </p>
       </header>
       <article className="terms-body note-card space-y-3 p-6 sm:p-10">

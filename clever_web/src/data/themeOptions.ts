@@ -24,7 +24,7 @@ export interface ThemeOption {
 export const DEFAULT_ACCENT = '#0284c7'
 
 export const THEME_GROUPS: { id: ThemeOption['group']; label: string; description: string }[] = [
-  { id: 'bill', label: 'Papel moneda', description: 'La identidad de Clever, de día y de noche' },
+  { id: 'bill', label: 'Papel moneda', description: 'La identidad de CleverKor, de día y de noche' },
   { id: 'market', label: 'Mercado', description: 'Pantallas de bolsa y bóvedas de banco' },
   { id: 'worlds', label: 'Mundos de color', description: 'Atmósferas con textura propia' },
 ]

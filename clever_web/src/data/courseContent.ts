@@ -1154,9 +1154,9 @@ export const LESSON_DETAILS: Record<string, CourseLessonDetail> = {
         "term": "Demostración de Efecto Avalancha con SHA-256",
         "text": "",
         "points": [
-          "Entrada: Nexus2026",
+          "Entrada: CleverKor2026",
           "Hash: 5f81c9...3e41",
-          "Entrada modificada: nexus2026",
+          "Entrada modificada: cleverkor2026",
           "Hash resultante: b40f22...9a12",
           "La discrepancia en una sola letra transforma la huella criptográfica de manera integral, imposibilitando la alteración encubierta de registros contables."
         ]

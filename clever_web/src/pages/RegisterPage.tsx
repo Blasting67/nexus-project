@@ -235,7 +235,7 @@ export const RegisterPage: React.FC = () => {
             {/* Encabezado */}
             <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between">
               <h2 className="text-sm font-bold text-[var(--text)]">
-                Términos de Servicio de CLEVER
+                Términos de Servicio de CleverKor
               </h2>
               <span className="text-[11px] text-[var(--text-muted)]">
                 Desplázate hasta el final para aceptar

@@ -67,7 +67,7 @@ const TUTORIALS: Record<TutorialPage, { label: string; steps: TutorialStep[] }> 
     label: 'Inicio',
     steps: [
       {
-        title: 'Bienvenido a Clever',
+        title: 'Bienvenido a CleverKor',
         text: 'Aquí aprendes trading, blockchain y finanzas digitales con un curso de 6 temas y 25 lecciones junto a Kor.',
         target: '[data-tour="home-guest-hero"]',
       },

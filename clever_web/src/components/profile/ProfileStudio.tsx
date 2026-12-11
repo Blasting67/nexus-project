@@ -564,7 +564,7 @@ export const ProfileStudio: React.FC<ProfileStudioProps> = ({ open, tab, onTabCh
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `clever-datos-${user.username || 'perfil'}.json`
+    link.download = `cleverkor-datos-${user.username || 'perfil'}.json`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -603,7 +603,7 @@ export const ProfileStudio: React.FC<ProfileStudioProps> = ({ open, tab, onTabCh
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="min-w-[150px] flex-1 basis-0">
               <div className="note-wide text-[10px] font-bold text-[var(--ink)]">ESTUDIO</div>
-              <h2 className="note-display text-[24px] font-black leading-tight text-[var(--text)]">Personaliza tu Clever</h2>
+              <h2 className="note-display text-[24px] font-black leading-tight text-[var(--text)]">Personaliza tu CleverKor</h2>
             </div>
             <div className="flex items-center gap-2">
               <button type="button" onClick={onClose} aria-label="Cerrar estudio" className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
