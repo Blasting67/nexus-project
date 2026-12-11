@@ -47,7 +47,18 @@ class Router
     {
         $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
-        $parsedUrl = parse_url($requestUri, PHP_URL_PATH);
+        $parsedUrl = parse_url($requestUri, PHP_URL_PATH) ?: '/';
+        $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+        if ($scriptDir !== '' && $scriptDir !== '.') {
+            if (str_starts_with($parsedUrl, $scriptDir)) {
+                $parsedUrl = substr($parsedUrl, strlen($scriptDir)) ?: '/';
+            } elseif (str_ends_with($scriptDir, '/public')) {
+                $parentDir = substr($scriptDir, 0, -7);
+                if ($parentDir !== '' && str_starts_with($parsedUrl, $parentDir)) {
+                    $parsedUrl = substr($parsedUrl, strlen($parentDir)) ?: '/';
+                }
+            }
+        }
         $cleanUri = rtrim($parsedUrl, '/');
         if ($cleanUri === '') {
             $cleanUri = '/';

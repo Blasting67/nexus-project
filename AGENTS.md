@@ -102,7 +102,7 @@ Dado que el backend lo gestiona exclusivamente el usuario humano, la IA unicamen
 ### Paso 1: Registrar el Endpoint en `src/config/api.ts`
 - Utilizar `BACKEND_URL` para componer la URL:
 ```ts
-export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost'
 
 export const USER_ENDPOINTS = {
   RECURSO: `${BACKEND_URL}/api/recurso`,
