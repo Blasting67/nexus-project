@@ -1,3 +1,5 @@
+import { BACKEND_URL } from '../config/api'
+
 export interface AvatarPreset {
   id: string
   name: string
@@ -149,8 +151,19 @@ const backgroundKey = (svg: string) => (svg.match(/stop-color="(#[0-9a-fA-F]{3,8
 
 const PRESET_BY_BACKGROUND = new Map(RAW_PRESETS.map((preset, index) => [backgroundKey(preset.svg), AVATAR_PRESETS[index]]))
 
+export const resolveMediaUrl = (path: string | null | undefined): string | null => {
+  if (!path) return null
+  if (path.startsWith('/uploads/')) return `${BACKEND_URL}${path}`
+  return path
+}
+
 export const normalizeAvatar = (avatar: string | null | undefined): string | null => {
   if (!avatar) return null
+  if (avatar.startsWith('preset:')) {
+    const id = avatar.slice(7)
+    return AVATAR_PRESETS.find((preset) => preset.id === id)?.url || null
+  }
+  if (avatar.startsWith('/uploads/')) return `${BACKEND_URL}${avatar}`
   if (!avatar.startsWith('data:image/svg+xml') || AVATAR_PRESETS.some((preset) => preset.url === avatar)) return avatar
   try {
     const svg = decodeURIComponent(avatar.slice(avatar.indexOf(',') + 1))

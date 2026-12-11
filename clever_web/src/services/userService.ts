@@ -1,4 +1,26 @@
 import { USER_ENDPOINTS } from '../config/api'
+import type { DiagnosticResult } from '../types/platform'
+
+const AUTH_TOKEN_KEY = 'clever_auth_token'
+
+export const getAuthToken = (): string | null => {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export const setAuthToken = (token: string | undefined | null): void => {
+  try {
+    if (token) localStorage.setItem(AUTH_TOKEN_KEY, token)
+    else localStorage.removeItem(AUTH_TOKEN_KEY)
+  } catch {
+    return
+  }
+}
+
+export const clearAuthToken = (): void => setAuthToken(null)
 
 export interface BackendUser {
   id: number
@@ -23,6 +45,7 @@ export interface BackendUser {
   cover?: string | null
   accent_color?: string | null
   theme?: string
+  token?: string
   created_at: string
   updated_at?: string
 }
@@ -78,6 +101,9 @@ export interface BackendProgress {
     topics: Record<string, BackendQuizEntry>
   }
   activity: { text: string; date: number }[]
+  interests?: string[]
+  diagnostic?: DiagnosticResult | null
+  tutorials?: string[]
 }
 
 export interface BackendCustomization {
@@ -116,19 +142,30 @@ export interface BackendCustomization {
 }
 
 async function userRequest<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = getAuthToken()
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    ...(options?.headers as Record<string, string> | undefined),
+  }
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
   const res = await fetch(url, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...options?.headers,
-    },
+    headers,
   })
 
   const json: BackendResponse<T> = await res.json().catch(() => ({
     success: false,
     error: 'No se pudo completar la solicitud. Inténtalo de nuevo.',
   }))
+
+  if (res.status === 401 && token && !url.includes('/login') && !url.includes('/password') && !(options?.method === 'DELETE' && /\/api\/users\/\d+$/.test(url))) {
+    clearAuthToken()
+    window.dispatchEvent(new CustomEvent('clever:auth-expired'))
+  }
 
   if (!res.ok || json.success === false) {
     const errorMsg = json.error || json.message || 'Ocurrió un problema. Inténtalo de nuevo.'
@@ -159,6 +196,73 @@ export const userService = {
     return userRequest<BackendUser>(USER_ENDPOINTS.LOGIN, {
       method: 'POST',
       body: JSON.stringify(payload),
+    })
+  },
+
+  getMe: async (): Promise<BackendUser> => {
+    return userRequest<BackendUser>(USER_ENDPOINTS.AUTH_ME)
+  },
+
+  logoutSession: async (): Promise<void> => {
+    await userRequest<null>(USER_ENDPOINTS.AUTH_LOGOUT, { method: 'POST' })
+  },
+
+  updatePassword: async (id: number | string, currentPassword: string, newPassword: string): Promise<void> => {
+    await userRequest<null>(USER_ENDPOINTS.USER_PASSWORD(id), {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    })
+  },
+
+  deactivateAccount: async (id: number | string, password: string): Promise<void> => {
+    await userRequest<null>(USER_ENDPOINTS.USER_DETAIL(id), {
+      method: 'DELETE',
+      body: JSON.stringify({ password }),
+    })
+  },
+
+  uploadImage: async (id: number | string, type: 'avatar' | 'cover', file: Blob, filename = 'image.jpg'): Promise<BackendUser> => {
+    const token = getAuthToken()
+    const form = new FormData()
+    form.append('type', type)
+    form.append('file', file, filename)
+
+    const res = await fetch(USER_ENDPOINTS.USER_IMAGE(id), {
+      method: 'POST',
+      headers: token ? { Accept: 'application/json', Authorization: `Bearer ${token}` } : { Accept: 'application/json' },
+      body: form,
+    })
+
+    const json: BackendResponse<BackendUser> = await res.json().catch(() => ({
+      success: false,
+      error: 'No se pudo completar la solicitud. Inténtalo de nuevo.',
+    }))
+
+    if (!res.ok || json.success === false) {
+      throw new Error(json.error || json.message || 'No se pudo subir la imagen.')
+    }
+
+    return (json.data ?? json) as BackendUser
+  },
+
+  saveInterests: async (id: number | string, interests: string[]): Promise<string[]> => {
+    return userRequest<string[]>(USER_ENDPOINTS.INTERESTS(id), {
+      method: 'PUT',
+      body: JSON.stringify({ interests }),
+    })
+  },
+
+  saveDiagnostic: async (id: number | string, result: DiagnosticResult): Promise<DiagnosticResult | null> => {
+    return userRequest<DiagnosticResult | null>(USER_ENDPOINTS.DIAGNOSTICS(id), {
+      method: 'POST',
+      body: JSON.stringify(result),
+    })
+  },
+
+  completeTutorial: async (id: number | string, pageKey: string): Promise<string[]> => {
+    return userRequest<string[]>(USER_ENDPOINTS.TUTORIALS(id), {
+      method: 'POST',
+      body: JSON.stringify({ page_key: pageKey }),
     })
   },
 

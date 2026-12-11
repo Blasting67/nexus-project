@@ -24,6 +24,7 @@ import { ACCENT_COLORS, THEME_GROUPS, THEME_OPTIONS } from '../../data/themeOpti
 import type { ThemeOption } from '../../data/themeOptions'
 import { getUnlockState, loadProfileCustomization, resetProfileCustomization, useProfileCustomization } from '../../services/profileCustomizationService'
 import type { UnlockState } from '../../services/profileCustomizationService'
+import { userService } from '../../services/userService'
 import type { HomeMainSection, HomeSideSection, LearnWorld, NavStyle, ProfileLayout, UnlockRule } from '../../types/profileCustomization'
 
 export type StudioTabId = 'diseno' | 'inicio' | 'datos' | 'tema' | 'barra' | 'mundo'
@@ -76,6 +77,34 @@ const resizeImage = (file: File, maxWidth: number, quality = 0.82): Promise<stri
         ctx.fillRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
         resolve(canvas.toDataURL('image/jpeg', quality))
+      }
+      img.src = reader.result as string
+    }
+    reader.readAsDataURL(file)
+  })
+
+const resizeImageToBlob = (file: File, maxWidth: number, quality = 0.85): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Imagen no válida'))
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return reject(new Error('Canvas no disponible'))
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        canvas.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error('No se pudo procesar la imagen'))),
+          'image/jpeg',
+          quality,
+        )
       }
       img.src = reader.result as string
     }
@@ -485,6 +514,19 @@ export const ProfileStudio: React.FC<ProfileStudioProps> = ({ open, tab, onTabCh
     if (!file) return
     setIsProcessing(kind)
     try {
+      if (user.id && !user.isGuest) {
+        const blob = await resizeImageToBlob(file, kind === 'avatar' ? 512 : 1400)
+        const updated = await userService.uploadImage(user.id, kind, blob, `${kind}.jpg`)
+        if (kind === 'avatar') {
+          updateUserProfile({ avatar: updated.avatar ?? null })
+          showToast('Foto actualizada', 'success')
+        } else {
+          updateUserProfile({ cover: updated.cover ?? null })
+          update({ bannerStyle: 'cover' })
+          showToast('Portada actualizada', 'success')
+        }
+        return
+      }
       const dataUrl = await resizeImage(file, kind === 'avatar' ? 512 : 1400)
       if (kind === 'avatar') {
         updateUserProfile({ avatar: dataUrl })
@@ -494,8 +536,9 @@ export const ProfileStudio: React.FC<ProfileStudioProps> = ({ open, tab, onTabCh
         update({ bannerStyle: 'cover' })
         showToast('Portada actualizada', 'success')
       }
-    } catch {
-      showToast('No se pudo procesar la imagen', 'error')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'No se pudo procesar la imagen'
+      showToast(msg, 'error')
     } finally {
       setIsProcessing(null)
     }
@@ -805,7 +848,7 @@ export const ProfileStudio: React.FC<ProfileStudioProps> = ({ open, tab, onTabCh
                       type="button"
                       title={preset.name}
                       aria-label={`Avatar ${preset.name}`}
-                      onClick={() => updateUserProfile({ avatar: preset.url })}
+                      onClick={() => updateUserProfile({ avatar: user.id && !user.isGuest ? `preset:${preset.id}` : preset.url })}
                       className={`aspect-square overflow-hidden rounded-xl border-2 transition-transform hover:scale-105 ${normalizeAvatar(user.avatar) === preset.url ? 'border-[var(--ink)]' : 'border-transparent'}`}
                     >
                       <img src={preset.url} alt="" className="h-full w-full object-cover" />

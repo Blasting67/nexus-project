@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CleverBackend\Controllers;
 
 use CleverBackend\Config\Database;
+use CleverBackend\Utils\Auth;
 use CleverBackend\Utils\Response;
 use PDO;
 
@@ -66,6 +67,9 @@ class CustomizationController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserSummary($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -89,6 +93,9 @@ class CustomizationController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserSummary($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -311,6 +318,9 @@ class CustomizationController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserSummary($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -340,6 +350,9 @@ class CustomizationController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserSummary($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -369,6 +382,9 @@ class CustomizationController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserSummary($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -398,6 +414,9 @@ class CustomizationController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserSummary($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;

@@ -67,10 +67,14 @@ $router->get('/api/health', function () {
 
 $router->post('/api/users', [UserController::class, 'create']);
 $router->post('/api/users/login', [UserController::class, 'login']);
+$router->get('/api/auth/me', [UserController::class, 'me']);
+$router->post('/api/auth/logout', [UserController::class, 'logout']);
 $router->get('/api/users/{id}', [UserController::class, 'getById']);
 $router->get('/api/users', [UserController::class, 'list']);
 
 $router->put('/api/users/{id}', [UserController::class, 'update']);
+$router->put('/api/users/{id}/password', [UserController::class, 'updatePassword']);
+$router->delete('/api/users/{id}', [UserController::class, 'deactivate']);
 $router->post('/api/users/{id}/image', [UserController::class, 'uploadImage']);
 
 $router->get('/api/users/{id}/customization', [CustomizationController::class, 'getByUserId']);
@@ -87,6 +91,12 @@ $router->put('/api/users/{id}/progress/quizzes', [ProgressController::class, 'sa
 $router->get('/api/users/{id}/lessons/{lessonId}/checkpoint', [ProgressController::class, 'getLessonCheckpoint']);
 $router->put('/api/users/{id}/lessons/{lessonId}/checkpoint', [ProgressController::class, 'saveLessonCheckpoint']);
 $router->post('/api/users/{id}/activity', [ProgressController::class, 'logActivity']);
+$router->get('/api/users/{id}/interests', [ProgressController::class, 'getInterests']);
+$router->put('/api/users/{id}/interests', [ProgressController::class, 'saveInterests']);
+$router->get('/api/users/{id}/diagnostics', [ProgressController::class, 'listDiagnostics']);
+$router->post('/api/users/{id}/diagnostics', [ProgressController::class, 'saveDiagnostic']);
+$router->get('/api/users/{id}/tutorials', [ProgressController::class, 'listTutorials']);
+$router->post('/api/users/{id}/tutorials', [ProgressController::class, 'completeTutorial']);
 
 $router->get('/api/assets', function () {
     Response::json([]);

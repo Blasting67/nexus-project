@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CleverBackend\Controllers;
 
 use CleverBackend\Config\Database;
+use CleverBackend\Utils\Auth;
 use CleverBackend\Utils\Response;
 use PDO;
 
@@ -17,6 +18,9 @@ class ProgressController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         $userRow = $this->findUserStatsRow($pdo, $userId);
         if (!$userRow) {
             Response::error('Usuario no encontrado', 404);
@@ -32,6 +36,9 @@ class ProgressController
             'checkpoints' => $this->fetchCheckpoints($pdo, $userId),
             'quiz_progress' => $this->fetchQuizProgress($pdo, $userId),
             'activity' => $this->fetchActivityLogs($pdo, $userId),
+            'interests' => $this->fetchInterests($pdo, $userId),
+            'diagnostic' => $this->fetchLatestDiagnostic($pdo, $userId),
+            'tutorials' => $this->fetchTutorials($pdo, $userId),
         ]);
     }
 
@@ -49,6 +56,9 @@ class ProgressController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserStatsRow($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -235,6 +245,9 @@ class ProgressController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserStatsRow($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -250,6 +263,7 @@ class ProgressController
                practice_notes = COALESCE(VALUES(practice_notes), practice_notes)'
         );
         $stmt->execute([$userId, $categoryId, $moduleIndex, $score, $clarity, $nextStep, $notes]);
+        Auth::touchDailyStreak($pdo, $userId);
 
         Response::success($this->fetchModuleProgressData($pdo, $userId), 'Modulo guardado');
     }
@@ -267,6 +281,9 @@ class ProgressController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserStatsRow($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -298,6 +315,9 @@ class ProgressController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserStatsRow($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -368,6 +388,7 @@ class ProgressController
             json_encode($self, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $isCompleted ? 1 : 0,
         ]);
+        Auth::touchDailyStreak($pdo, $userId);
 
         $stmtFetch = $pdo->prepare('SELECT * FROM user_lesson_checkpoints WHERE user_id = ? AND lesson_id = ? LIMIT 1');
         $stmtFetch->execute([$userId, $lessonId]);
@@ -418,6 +439,9 @@ class ProgressController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserStatsRow($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -470,6 +494,9 @@ class ProgressController
         }
 
         $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
         if (!$this->findUserStatsRow($pdo, $userId)) {
             Response::error('Usuario no encontrado', 404);
             return;
@@ -484,6 +511,234 @@ class ProgressController
             'text' => $description,
             'date' => time() * 1000,
         ], 'Actividad registrada', 201);
+    }
+
+    public function getInterests(array $params): void
+    {
+        $userId = $this->parseUserId($params);
+        if ($userId === null) {
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
+        if (!$this->findUserStatsRow($pdo, $userId)) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        Response::success($this->fetchInterests($pdo, $userId));
+    }
+
+    public function saveInterests(array $params): void
+    {
+        $userId = $this->parseUserId($params);
+        if ($userId === null) {
+            return;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input) || !isset($input['interests']) || !is_array($input['interests'])) {
+            Response::error('Debes enviar un arreglo de intereses.', 422);
+            return;
+        }
+
+        $clean = [];
+        foreach ($input['interests'] as $raw) {
+            $cat = trim((string)$raw);
+            if ($cat === '' || !preg_match('/^[A-Za-z0-9_\-]{1,32}$/', $cat)) {
+                Response::error('Uno de los intereses no es valido.', 422);
+                return;
+            }
+            if (!in_array($cat, $clean, true)) {
+                $clean[] = $cat;
+            }
+        }
+
+        if ($clean === [] || count($clean) > 20) {
+            Response::error('Selecciona entre 1 y 20 intereses.', 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
+        if (!$this->findUserStatsRow($pdo, $userId)) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('DELETE FROM user_interests WHERE user_id = ?')->execute([$userId]);
+            $ins = $pdo->prepare('INSERT INTO user_interests (user_id, category_id) VALUES (?, ?)');
+            foreach ($clean as $cat) {
+                $ins->execute([$userId, $cat]);
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Response::error('No se pudieron guardar los intereses.', 500);
+            return;
+        }
+
+        Response::success($this->fetchInterests($pdo, $userId), 'Intereses guardados');
+    }
+
+    public function listDiagnostics(array $params): void
+    {
+        $userId = $this->parseUserId($params);
+        if ($userId === null) {
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
+        if (!$this->findUserStatsRow($pdo, $userId)) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        $stmt = $pdo->prepare('SELECT * FROM user_diagnostics WHERE user_id = ? ORDER BY id DESC LIMIT 20');
+        $stmt->execute([$userId]);
+        $rows = $stmt->fetchAll();
+
+        Response::success(array_map(fn (array $row): array => $this->formatDiagnosticRow($row), $rows));
+    }
+
+    public function saveDiagnostic(array $params): void
+    {
+        $userId = $this->parseUserId($params);
+        if ($userId === null) {
+            return;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            Response::error('El cuerpo de la peticion no es un JSON valido.', 422);
+            return;
+        }
+
+        $catMatch = $this->extractKey($input, ['category', 'category_id', 'categoryId']);
+        $categoryId = trim((string)($catMatch['value'] ?? 'curso'));
+        if ($categoryId === '' || !preg_match('/^[A-Za-z0-9_\-]{1,32}$/', $categoryId)) {
+            Response::error('La categoria del diagnostico no es valida.', 422);
+            return;
+        }
+
+        $knowledgeMatch = $this->extractKey($input, ['knowledge', 'knowledge_score', 'knowledgeScore']);
+        $analyticalMatch = $this->extractKey($input, ['analyticalThinking', 'analytical_score', 'analyticalScore']);
+        $decisionMatch = $this->extractKey($input, ['decisionMaking', 'decision_score', 'decisionScore']);
+        $knowledge = max(0, min(100, (int)($knowledgeMatch['value'] ?? 0)));
+        $analytical = max(0, min(100, (int)($analyticalMatch['value'] ?? 0)));
+        $decision = max(0, min(100, (int)($decisionMatch['value'] ?? 0)));
+
+        $levelMatch = $this->extractKey($input, ['level', 'level_assigned', 'levelAssigned']);
+        $level = (string)($levelMatch['value'] ?? 'Principiante');
+        if (!in_array($level, ['Principiante', 'Intermedio', 'Avanzado'], true)) {
+            Response::error('El nivel asignado no es valido.', 422);
+            return;
+        }
+
+        $details = [];
+        foreach (['score', 'total', 'unknown', 'topics', 'startLesson', 'profile'] as $extraKey) {
+            if (array_key_exists($extraKey, $input)) {
+                $details[$extraKey] = $input[$extraKey];
+            }
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
+        if (!$this->findUserStatsRow($pdo, $userId)) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO user_diagnostics (user_id, category_id, knowledge_score, analytical_score, decision_score, level_assigned, details_json)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $userId,
+            $categoryId,
+            $knowledge,
+            $analytical,
+            $decision,
+            $level,
+            $details === [] ? null : json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        ]);
+        $diagId = (int)$pdo->lastInsertId();
+
+        $pdo->prepare('UPDATE users SET diagnostico_completed = 1 WHERE id = ?')->execute([$userId]);
+        Auth::touchDailyStreak($pdo, $userId);
+
+        $stmtFetch = $pdo->prepare('SELECT * FROM user_diagnostics WHERE id = ? LIMIT 1');
+        $stmtFetch->execute([$diagId]);
+        $row = $stmtFetch->fetch();
+
+        Response::success($row ? $this->formatDiagnosticRow($row) : null, 'Diagnostico guardado', 201);
+    }
+
+    public function listTutorials(array $params): void
+    {
+        $userId = $this->parseUserId($params);
+        if ($userId === null) {
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
+        if (!$this->findUserStatsRow($pdo, $userId)) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        Response::success($this->fetchTutorials($pdo, $userId));
+    }
+
+    public function completeTutorial(array $params): void
+    {
+        $userId = $this->parseUserId($params);
+        if ($userId === null) {
+            return;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            Response::error('El cuerpo de la peticion no es un JSON valido.', 422);
+            return;
+        }
+
+        $keyMatch = $this->extractKey($input, ['page_key', 'pageKey']);
+        $pageKey = trim((string)($keyMatch['value'] ?? ''));
+        if ($pageKey === '' || !preg_match('/^[A-Za-z0-9_\-]{1,32}$/', $pageKey)) {
+            Response::error('La clave del tutorial no es valida.', 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        if (!Auth::requireUser($pdo, $userId)) {
+            return;
+        }
+        if (!$this->findUserStatsRow($pdo, $userId)) {
+            Response::error('Usuario no encontrado', 404);
+            return;
+        }
+
+        $pdo->prepare('INSERT IGNORE INTO user_tutorial_progress (user_id, page_key) VALUES (?, ?)')->execute([$userId, $pageKey]);
+
+        Response::success($this->fetchTutorials($pdo, $userId), 'Tutorial completado');
     }
 
     private function parseUserId(array $params): ?int
@@ -639,6 +894,47 @@ class ProgressController
             'lessons' => $lessons === [] ? (object)[] : $lessons,
             'topics' => $topics === [] ? (object)[] : $topics,
         ];
+    }
+
+    private function fetchInterests(PDO $pdo, int $userId): array
+    {
+        $stmt = $pdo->prepare('SELECT category_id FROM user_interests WHERE user_id = ? ORDER BY id ASC');
+        $stmt->execute([$userId]);
+        return array_values($stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    private function fetchLatestDiagnostic(PDO $pdo, int $userId): ?array
+    {
+        $stmt = $pdo->prepare('SELECT * FROM user_diagnostics WHERE user_id = ? ORDER BY id DESC LIMIT 1');
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch();
+        return $row ? $this->formatDiagnosticRow($row) : null;
+    }
+
+    private function formatDiagnosticRow(array $row): array
+    {
+        $details = json_decode((string)($row['details_json'] ?? ''), true);
+        if (!is_array($details)) {
+            $details = [];
+        }
+        $ts = $row['created_at'] ? strtotime((string)$row['created_at']) : time();
+
+        return array_merge($details, [
+            'id' => (int)$row['id'],
+            'category' => $row['category_id'],
+            'knowledge' => (int)$row['knowledge_score'],
+            'analyticalThinking' => (int)$row['analytical_score'],
+            'decisionMaking' => (int)$row['decision_score'],
+            'level' => $row['level_assigned'],
+            'date' => ($ts ?: time()) * 1000,
+        ]);
+    }
+
+    private function fetchTutorials(PDO $pdo, int $userId): array
+    {
+        $stmt = $pdo->prepare('SELECT page_key FROM user_tutorial_progress WHERE user_id = ? ORDER BY id ASC');
+        $stmt->execute([$userId]);
+        return array_values($stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
     private function fetchActivityLogs(PDO $pdo, int $userId): array

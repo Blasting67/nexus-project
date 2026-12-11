@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { CleverkorMascot3D } from './CleverkorMascot3D'
 import { usePlatform } from '../context/PlatformContext'
+import { userService } from '../services/userService'
 
 type TutorialPage = 'home' | 'learn' | 'homeGuest' | 'learnGuest'
 
@@ -336,7 +337,7 @@ const scrollTargetIntoView = (element: HTMLElement, insets: SafeInsets) => {
 
 export const PageTutorial: React.FC = () => {
   const location = useLocation()
-  const { isGuest } = usePlatform()
+  const { user, isGuest } = usePlatform()
   const maskId = useId().replace(/:/g, '')
 
   const page = useMemo<TutorialPage | undefined>(() => {
@@ -367,10 +368,15 @@ export const PageTutorial: React.FC = () => {
   const panelRef = useRef<HTMLElement>(null)
 
   const close = useCallback(() => {
-    if (page) localStorage.setItem(`clever_tutorial_${page}`, 'done')
+    if (page) {
+      localStorage.setItem(`clever_tutorial_${page}`, 'done')
+      if (user.id && !isGuest) {
+        userService.completeTutorial(user.id, page).catch(() => undefined)
+      }
+    }
     setIsOpen(false)
     setHighlight(null)
-  }, [page])
+  }, [page, user.id, isGuest])
 
   const start = useCallback(() => {
     if (!page) return
