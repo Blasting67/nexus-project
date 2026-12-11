@@ -51,20 +51,27 @@ cp .env.example .env
 
 3. Verificar que `.env` apunte a tu base de datos local de XAMPP:
 ```ini
-DB_HOST=localhost
+DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_NAME=cleverkor_db
 DB_USER=root
 DB_PASSWORD=
 APP_ENV=local
 APP_DEBUG=true
-APP_URL=http://localhost:8080
+APP_URL=http://localhost
+JWT_SECRET=secret_key
 ```
 
-4. Iniciar el servidor local en el puerto 8080:
-```bash
-php -S localhost:8080 -t public
+4. Configurar Apache en XAMPP (`httpd.conf`) apuntando a `clever_backend/public` en `http://localhost`:
+```apache
+DocumentRoot "RUTA_A_TU_REPO/clever_backend/public"
+<Directory "RUTA_A_TU_REPO/clever_backend/public">
+    Options Indexes FollowSymLinks Includes ExecCGI
+    AllowOverride All
+    Require all granted
+</Directory>
 ```
+Asegurate de tener habilitados `mod_rewrite` y `mod_headers` en `httpd.conf` y reinicia Apache desde el panel de XAMPP.
 
 ---
 
