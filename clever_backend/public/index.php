@@ -37,6 +37,7 @@ if (file_exists($composerAutoload)) {
 use CleverBackend\Config\Database;
 use CleverBackend\Config\Env;
 use CleverBackend\Controllers\CustomizationController;
+use CleverBackend\Controllers\ProgressController;
 use CleverBackend\Controllers\UserController;
 use CleverBackend\Router\Router;
 use CleverBackend\Utils\Response;
@@ -78,6 +79,14 @@ $router->post('/api/users/{id}/customization/reset', [CustomizationController::c
 $router->get('/api/users/{id}/owned-items', [CustomizationController::class, 'listOwnedItems']);
 $router->post('/api/users/{id}/owned-items', [CustomizationController::class, 'addOwnedItem']);
 $router->delete('/api/users/{id}/owned-items/{itemKey}', [CustomizationController::class, 'removeOwnedItem']);
+
+$router->get('/api/users/{id}/progress', [ProgressController::class, 'getByUserId']);
+$router->put('/api/users/{id}/progress/stats', [ProgressController::class, 'updateStats']);
+$router->post('/api/users/{id}/progress/modules', [ProgressController::class, 'saveModule']);
+$router->put('/api/users/{id}/progress/quizzes', [ProgressController::class, 'saveQuiz']);
+$router->get('/api/users/{id}/lessons/{lessonId}/checkpoint', [ProgressController::class, 'getLessonCheckpoint']);
+$router->put('/api/users/{id}/lessons/{lessonId}/checkpoint', [ProgressController::class, 'saveLessonCheckpoint']);
+$router->post('/api/users/{id}/activity', [ProgressController::class, 'logActivity']);
 
 $router->get('/api/assets', function () {
     Response::json([]);

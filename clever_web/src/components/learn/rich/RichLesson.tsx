@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlatform } from '../../../context/PlatformContext'
+import { userService } from '../../../services/userService'
 import { loadRichLesson } from '../../../data/lessons/richLessons'
 import type { RichBlock, RichLessonContent } from '../../../data/lessons/richLessonTypes'
 import { CalcActivity, ChartActivity, FigureBlock, MatchActivity, OrderActivity, SortActivity } from '../activities/GenericActivities'
@@ -176,13 +177,108 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
   const key = storageKey(user.username, lessonId)
   const { content, failed } = useRichContent(lessonId)
   const [progress, setProgress] = useState<{ key: string; value: StoredProgress }>(() => ({ key, value: readProgress(key) }))
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const stored = progress.key === key ? progress.value : readProgress(key)
   const playerRef = useRef<HTMLDivElement>(null)
   const player = useMemo(() => (content ? buildPlayer(content) : null), [content])
+  const pendingPayloadRef = useRef<{
+    userId: number
+    lessonId: string
+    payload: {
+      step: number
+      furthest: number
+      total_steps: number
+      checks: string[]
+      plan: boolean[]
+      self: boolean[]
+      is_completed: boolean
+    }
+  } | null>(null)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const flushCheckpoint = (keepalive = false) => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+    }
+    const pending = pendingPayloadRef.current
+    if (!pending) return
+    pendingPayloadRef.current = null
+    userService
+      .saveLessonCheckpoint(pending.userId, pending.lessonId, pending.payload, { keepalive })
+      .then(() => {
+        if (!keepalive) setSaveStatus('saved')
+      })
+      .catch(() => {
+        if (!keepalive) setSaveStatus('idle')
+      })
+  }
+
+  useEffect(() => {
+    if (!user.id || user.isGuest) return
+    let alive = true
+    const syncRemote = () => {
+      userService
+        .getLessonCheckpoint(user.id!, lessonId)
+        .then((remote) => {
+          if (!alive || !remote) return
+          const currentLocal = readProgress(key)
+          if (remote.furthest > currentLocal.furthest || (currentLocal.step === 0 && remote.step > 0)) {
+            const merged: StoredProgress = {
+              step: remote.step,
+              furthest: Math.max(remote.furthest, currentLocal.furthest),
+              checks: Array.from(new Set([...currentLocal.checks, ...(remote.checks || [])])),
+              plan: remote.plan?.length ? remote.plan : currentLocal.plan,
+              self: remote.self?.length ? remote.self : currentLocal.self,
+            }
+            writeProgress(key, merged)
+            setProgress({ key, value: merged })
+            setSaveStatus('saved')
+          }
+        })
+        .catch(() => undefined)
+    }
+    syncRemote()
+    window.addEventListener('clever:checkpoint-sync', syncRemote)
+    return () => {
+      alive = false
+      window.removeEventListener('clever:checkpoint-sync', syncRemote)
+    }
+  }, [user.id, user.isGuest, lessonId, key])
+
+  useEffect(() => {
+    const onPageHide = () => flushCheckpoint(true)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      flushCheckpoint(true)
+    }
+  }, [])
 
   const update = (next: StoredProgress) => {
     writeProgress(key, next)
     setProgress({ key, value: next })
+    if (user.id && !user.isGuest) {
+      const totalSteps = player?.steps.length ?? 0
+      pendingPayloadRef.current = {
+        userId: user.id,
+        lessonId,
+        payload: {
+          step: next.step,
+          furthest: next.furthest,
+          total_steps: totalSteps,
+          checks: next.checks,
+          plan: next.plan,
+          self: next.self,
+          is_completed: totalSteps > 0 && next.step >= totalSteps - 1,
+        },
+      }
+      setSaveStatus('saving')
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = setTimeout(() => {
+        flushCheckpoint(false)
+      }, 350)
+    }
   }
 
   if (failed) {
@@ -374,9 +470,17 @@ export const RichLesson: React.FC<RichLessonProps> = ({ lessonId, objective, key
         <div>
           <div className="mb-2 flex items-center justify-between gap-3 text-[13.5px]">
             <span className="min-w-0 truncate font-bold text-[var(--text)]">{step.title}</span>
-            <span className="note-num shrink-0 font-bold text-[var(--text-muted)]">
-              Paso {index + 1} de {total}
-            </span>
+            <div className="flex shrink-0 items-center gap-3">
+              {saveStatus !== 'idle' && (
+                <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-muted)]" aria-live="polite">
+                  <i className={`fa-solid ${saveStatus === 'saving' ? 'fa-circle-notch fa-spin' : 'fa-check text-[var(--good)]'} text-[10px]`}></i>
+                  {saveStatus === 'saving' ? 'Guardando...' : 'Progreso guardado'}
+                </span>
+              )}
+              <span className="note-num font-bold text-[var(--text-muted)]">
+                Paso {index + 1} de {total}
+              </span>
+            </div>
           </div>
           <div className="flex gap-1" aria-hidden="true">
             {steps.map((item, stepIndex) => (

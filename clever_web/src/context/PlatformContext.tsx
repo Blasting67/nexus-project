@@ -171,13 +171,103 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [user])
 
   useEffect(() => {
-    if (user.id && !user.isGuest) {
-      syncProfileCustomization(user.id, user.username).catch(() => undefined)
+    if (!user.id || user.isGuest) return
+    let alive = true
+    syncProfileCustomization(user.id, user.username).catch(() => undefined)
+    userService
+      .getProgress(user.id)
+      .then((progress) => {
+        if (!alive) return
+        Object.entries(progress.checkpoints || {}).forEach(([lessonId, cp]) => {
+          const storageKey = `clever_lesson_${user.username || 'guest'}_${lessonId}`
+          try {
+            const rawLocal = localStorage.getItem(storageKey)
+            const parsed = rawLocal ? (JSON.parse(rawLocal) as { step?: number; furthest?: number; checks?: string[]; plan?: boolean[]; self?: boolean[] }) : null
+            const localFurthest = Number(parsed?.furthest ?? 0)
+            const localStep = Number(parsed?.step ?? 0)
+            if (!parsed || cp.furthest > localFurthest || (localStep === 0 && cp.step > 0)) {
+              const merged = {
+                step: cp.step,
+                furthest: Math.max(cp.furthest, localFurthest),
+                checks: Array.from(new Set([...(parsed?.checks || []), ...(cp.checks || [])])),
+                plan: cp.plan?.length ? cp.plan : parsed?.plan || [],
+                self: cp.self?.length ? cp.self : parsed?.self || [],
+              }
+              localStorage.setItem(storageKey, JSON.stringify(merged))
+            }
+          } catch {
+            return
+          }
+        })
+        window.dispatchEvent(new CustomEvent('clever:checkpoint-sync'))
+
+        setUser((prev) => {
+          if (prev.id !== user.id) return prev
+          const mergedModules: Record<string, number[]> = { ...prev.moduleProgress }
+          Object.entries(progress.module_progress || {}).forEach(([cat, indices]) => {
+            mergedModules[cat] = Array.from(new Set([...(mergedModules[cat] || []), ...indices])).sort((a, b) => a - b)
+          })
+          const mergedSurveys: NonNullable<UserProfile['lessonSurveys']> = { ...(prev.lessonSurveys || {}) }
+          Object.entries(progress.lesson_surveys || {}).forEach(([cat, map]) => {
+            mergedSurveys[cat] = { ...(mergedSurveys[cat] || {}) }
+            Object.entries(map).forEach(([idx, val]) => {
+              mergedSurveys[cat][Number(idx)] = val
+            })
+          })
+          const prevQuiz = prev.quizProgress || { seen: {}, lessons: {}, topics: {} }
+          return {
+            ...prev,
+            level: progress.stats.level,
+            levelLabel: progress.stats.level_label,
+            xp: progress.stats.xp,
+            xpToNext: progress.stats.xp_to_next,
+            coins: progress.stats.coins,
+            streak: progress.stats.streak,
+            onboardingCompleted: progress.stats.onboarding_completed || prev.onboardingCompleted,
+            diagnosticoCompleted: progress.stats.diagnostico_completed || prev.diagnosticoCompleted,
+            learningStyle: progress.stats.learning_style ?? prev.learningStyle,
+            moduleProgress: mergedModules,
+            lessonSurveys: mergedSurveys,
+            quizProgress: {
+              seen: prevQuiz.seen || {},
+              lessons: { ...(progress.quiz_progress?.lessons || {}), ...prevQuiz.lessons },
+              topics: { ...(progress.quiz_progress?.topics || {}), ...prevQuiz.topics },
+            },
+            activity: progress.activity?.length ? progress.activity : prev.activity,
+          }
+        })
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
     }
   }, [user.id, user.username, user.isGuest])
 
   const userRef = useRef(user)
   userRef.current = user
+  const statsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const scheduleStatsPush = useCallback(() => {
+    if (statsTimerRef.current) clearTimeout(statsTimerRef.current)
+    statsTimerRef.current = setTimeout(() => {
+      statsTimerRef.current = null
+      const current = userRef.current
+      if (!current.id || current.isGuest) return
+      userService
+        .updateProgressStats(current.id, {
+          level: current.level,
+          level_label: current.levelLabel,
+          xp: current.xp,
+          xp_to_next: current.xpToNext,
+          coins: current.coins,
+          streak: current.streak,
+          onboarding_completed: current.onboardingCompleted,
+          diagnostico_completed: current.diagnosticoCompleted,
+          learning_style: current.learningStyle ?? null,
+        })
+        .catch(() => undefined)
+    }, 400)
+  }, [])
 
   const pushUserFields = useCallback((updates: Partial<UserProfile>) => {
     const current = userRef.current
@@ -206,6 +296,15 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         avatar: backendUser.avatar || existing.avatar,
         bio: backendUser.bio ?? existing.bio,
         goal: backendUser.goal || existing.goal,
+        learningStyle: backendUser.learning_style ?? existing.learningStyle,
+        onboardingCompleted: backendUser.onboarding_completed !== undefined ? Boolean(backendUser.onboarding_completed) : existing.onboardingCompleted,
+        diagnosticoCompleted: backendUser.diagnostico_completed !== undefined ? Boolean(backendUser.diagnostico_completed) : existing.diagnosticoCompleted,
+        level: backendUser.level ?? existing.level,
+        levelLabel: backendUser.level_label || existing.levelLabel,
+        xp: backendUser.xp ?? existing.xp,
+        xpToNext: backendUser.xp_to_next ?? existing.xpToNext,
+        coins: backendUser.coins ?? existing.coins,
+        streak: backendUser.streak ?? existing.streak,
         accentColor: backendUser.accent_color || existing.accentColor,
         theme: (backendUser.theme && backendUser.theme !== 'default' ? backendUser.theme : existing.theme) || 'light',
         isGuest: false,
@@ -236,6 +335,12 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...createNewUser(backendUser.name, backendUser.username, backendUser.email, pass),
         id: backendUser.id,
         avatar: backendUser.avatar || null,
+        level: backendUser.level ?? 1,
+        levelLabel: backendUser.level_label || 'Explorador',
+        xp: backendUser.xp ?? 0,
+        xpToNext: backendUser.xp_to_next ?? 500,
+        coins: backendUser.coins ?? 100,
+        streak: backendUser.streak ?? 1,
         theme: backendUser.theme && backendUser.theme !== 'default' ? backendUser.theme : 'light',
       }
       storedUsers[backendUser.username] = newUser
@@ -277,14 +382,16 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         levelLabel: getLevelTitle(newLevel),
       }
     })
-  }, [])
+    scheduleStatsPush()
+  }, [scheduleStatsPush])
 
   const addCoins = useCallback((amount: number) => {
     setUser((prev) => ({
       ...prev,
       coins: prev.coins + amount,
     }))
-  }, [])
+    scheduleStatsPush()
+  }, [scheduleStatsPush])
 
   const unlockAchievement = useCallback((achId: string) => {
     setUser((prev) => {
@@ -301,6 +408,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       activity: [{ text, date: Date.now() }, ...prev.activity].slice(0, 15),
     }))
+    const current = userRef.current
+    if (current.id && !current.isGuest) {
+      userService.logUserActivity(current.id, text).catch(() => undefined)
+    }
   }, [])
 
   const completeModule = useCallback((catId: string, idx: number) => {
@@ -316,6 +427,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         },
       }
     })
+    const current = userRef.current
+    if (current.id && !current.isGuest) {
+      userService.saveModuleProgress(current.id, { category_id: catId, module_index: idx }).catch(() => undefined)
+    }
     addXP(35)
     addCoins(15)
     logActivity(`Lección completada en ${catId}`)
@@ -350,9 +465,72 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [addCoins, addXP, logActivity, showToast, unlockAchievement])
 
   const updateUserProfile = useCallback((updates: Partial<UserProfile>) => {
+    const previous = userRef.current
     setUser((prev) => ({ ...prev, ...updates }))
     pushUserFields(updates)
-  }, [pushUserFields])
+
+    if (previous.id && !previous.isGuest) {
+      if (updates.onboardingCompleted !== undefined || updates.diagnosticoCompleted !== undefined || updates.learningStyle !== undefined) {
+        scheduleStatsPush()
+      }
+      if (updates.lessonSurveys) {
+        Object.entries(updates.lessonSurveys).forEach(([catId, modMap]) => {
+          const prevMap = previous.lessonSurveys?.[catId] || {}
+          Object.entries(modMap).forEach(([idxStr, survey]) => {
+            const prevSurvey = prevMap[Number(idxStr)]
+            if (!prevSurvey || prevSurvey.completedAt !== survey.completedAt || prevSurvey.clarity !== survey.clarity || prevSurvey.nextStep !== survey.nextStep) {
+              userService
+                .saveModuleProgress(previous.id!, {
+                  category_id: catId,
+                  module_index: Number(idxStr),
+                  clarity: survey.clarity ?? null,
+                  nextStep: survey.nextStep ?? null,
+                })
+                .catch(() => undefined)
+            }
+          })
+        })
+      }
+      if (updates.quizProgress) {
+        const prevLessons = previous.quizProgress?.lessons || {}
+        Object.entries(updates.quizProgress.lessons || {}).forEach(([recordKey, rec]) => {
+          const prevRec = prevLessons[recordKey]
+          if (!prevRec || prevRec.updatedAt !== rec.updatedAt) {
+            userService
+              .saveQuizProgress(previous.id!, {
+                scope: 'lesson',
+                record_key: recordKey,
+                attempts: rec.attempts,
+                best: rec.best,
+                last: rec.last,
+                total: rec.total,
+                passed: rec.passed,
+                missed: rec.missed || [],
+              })
+              .catch(() => undefined)
+          }
+        })
+        const prevTopics = previous.quizProgress?.topics || {}
+        Object.entries(updates.quizProgress.topics || {}).forEach(([recordKey, rec]) => {
+          const prevRec = prevTopics[recordKey]
+          if (!prevRec || prevRec.updatedAt !== rec.updatedAt) {
+            userService
+              .saveQuizProgress(previous.id!, {
+                scope: 'topic',
+                record_key: recordKey,
+                attempts: rec.attempts,
+                best: rec.best,
+                last: rec.last,
+                total: rec.total,
+                passed: rec.passed,
+                missed: rec.missed || [],
+              })
+              .catch(() => undefined)
+          }
+        })
+      }
+    }
+  }, [pushUserFields, scheduleStatsPush])
 
   const addCommunityPost = useCallback((catId: string, text: string) => {
     const newPost = {

@@ -10,6 +10,12 @@ export const USER_ENDPOINTS = {
   CUSTOMIZATION_RESET: (id: number | string) => `${BACKEND_URL}/api/users/${id}/customization/reset`,
   OWNED_ITEMS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/owned-items`,
   OWNED_ITEM: (id: number | string, key: string) => `${BACKEND_URL}/api/users/${id}/owned-items/${encodeURIComponent(key)}`,
+  PROGRESS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/progress`,
+  PROGRESS_STATS: (id: number | string) => `${BACKEND_URL}/api/users/${id}/progress/stats`,
+  PROGRESS_MODULES: (id: number | string) => `${BACKEND_URL}/api/users/${id}/progress/modules`,
+  PROGRESS_QUIZZES: (id: number | string) => `${BACKEND_URL}/api/users/${id}/progress/quizzes`,
+  LESSON_CHECKPOINT: (id: number | string, lessonId: string) => `${BACKEND_URL}/api/users/${id}/lessons/${encodeURIComponent(lessonId)}/checkpoint`,
+  ACTIVITY: (id: number | string) => `${BACKEND_URL}/api/users/${id}/activity`,
 }
 
 export const ENDPOINTS = {
