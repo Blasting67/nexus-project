@@ -13,4 +13,4 @@ export const COMMANDMENTS: string[] = [
   'Controlarás tus emociones.',
 ]
 
-export const COMMANDMENTS_SIGNATURE = 'Los mandamientos de Cristian Hdz. Estrella'
+export const COMMANDMENTS_SIGNATURE = 'Los mandamientos de CleverKor'

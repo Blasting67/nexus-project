@@ -4,7 +4,7 @@ export const robertoGallegos = defineMember({
   slug: 'roberto',
   name: 'Roberto Gallegos',
   color: '#CC001E',
-  description: 'Hola! Mi nombre es Roberto Gallegos Vázquez. Me especializo en el desarrollo de software. Actualmente aprendiendo React, TypeScript, Node.js, Flutter, JavaScript, PHP, Python, C# y mySQL.',
+  description: 'Hola! Mi nombre es Roberto Gallegos Vázquez. Me especializo en el desarrollo de software. Actualmente aprendiendo React, TypeScript, Node.js, PHP, Python, C#.',
   email: '',
   linkedin: 'https://www.linkedin.com/in/roberto-gallegos-550455389',
   answers: {
